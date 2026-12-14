@@ -20,6 +20,7 @@ pub enum NavTab {
     Apps,
     Wireless,
     Security,
+    DeviceInfo,
     About,
     Settings,
 }
@@ -152,6 +153,14 @@ pub fn nav_menu<'a>(
                 active == NavTab::Security
             ),
             "Remove device-admin & ransomware apps (Ctrl+Shift+D)",
+        ),
+        with_tooltip(
+            tab(
+                "Device",
+                Message::DeviceInfoPressed,
+                active == NavTab::DeviceInfo
+            ),
+            "Device info & reboot options (Ctrl+Shift+E)",
         ),
         with_tooltip(
             tab("About", Message::AboutPressed, active == NavTab::About),

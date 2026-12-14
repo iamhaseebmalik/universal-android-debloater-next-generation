@@ -328,12 +328,62 @@ impl ShellCommand {
         self.0.run()
     }
 
+    /// Reboots the device into a specific mode.
+    ///
+    /// `target` is one of `recovery`, `bootloader`, `download`, `fastboot`,
+    /// `sideload`, or empty for a normal reboot. Only a fixed allow-list is
+    /// accepted, so the value can never inject extra shell arguments.
+    pub fn reboot_to(mut self, target: RebootTarget) -> Result<String, String> {
+        self.0.0.arg("reboot");
+        if let Some(arg) = target.arg() {
+            self.0.0.arg(arg);
+        }
+        self.0.run()
+    }
+
     /// Execute an arbitrary shell action string on the device's default shell.
     /// The action string is passed as a single argument to `adb shell` and
     /// interpreted by the remote shell (which splits on spaces).
     pub fn raw(mut self, action: &str) -> Result<String, String> {
         self.0.0.arg(action);
         self.0.run()
+    }
+}
+
+/// A target boot mode for [`ShellCommand::reboot_to`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RebootTarget {
+    /// Normal reboot back to Android.
+    System,
+    /// Recovery mode (stock or custom recovery).
+    Recovery,
+    /// Bootloader / fastboot mode.
+    Bootloader,
+    /// Download / Odin mode (Samsung and some others).
+    Download,
+}
+
+impl RebootTarget {
+    /// The `adb reboot` argument, or `None` for a normal reboot.
+    #[must_use]
+    pub const fn arg(self) -> Option<&'static str> {
+        match self {
+            Self::System => None,
+            Self::Recovery => Some("recovery"),
+            Self::Bootloader => Some("bootloader"),
+            Self::Download => Some("download"),
+        }
+    }
+
+    /// Short label for the UI.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::System => "System",
+            Self::Recovery => "Recovery",
+            Self::Bootloader => "Bootloader",
+            Self::Download => "Download",
+        }
     }
 }
 

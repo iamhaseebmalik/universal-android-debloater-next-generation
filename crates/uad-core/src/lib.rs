@@ -9,6 +9,7 @@
 
 pub mod adb;
 pub mod config;
+pub mod deviceinfo;
 pub mod save;
 pub mod security;
 pub mod sync;

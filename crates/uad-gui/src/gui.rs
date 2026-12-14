@@ -3,6 +3,7 @@ use crate::theme::OS_COLOR_SCHEME;
 use crate::theme::Theme;
 use crate::theme::string_to_theme;
 use crate::views::about::{About as AboutView, Message as AboutMessage};
+use crate::views::deviceinfo::{DeviceInfo as DeviceInfoView, Message as DeviceInfoMessage};
 use crate::views::list::{
     List as AppsView, LoadingState as ListLoadingState, Message as AppsMessage,
 };
@@ -42,6 +43,7 @@ enum View {
     Settings,
     Wireless,
     Security,
+    DeviceInfo,
 }
 
 #[derive(Default, Clone)]
@@ -58,6 +60,7 @@ pub struct UadGui {
     settings_view: SettingsView,
     wireless_view: WirelessView,
     security_view: SecurityView,
+    deviceinfo_view: DeviceInfoView,
     devices_list: Vec<Phone>,
     /// index of `devices_list`
     selected_device: Option<Phone>,
@@ -73,6 +76,7 @@ pub enum Message {
     SettingsPressed,
     WirelessPressed,
     SecurityPressed,
+    DeviceInfoPressed,
     AppsPress,
     DeviceSelected(Phone),
     AboutAction(AboutMessage),
@@ -80,6 +84,7 @@ pub enum Message {
     SettingsAction(SettingsMessage),
     WirelessAction(WirelessMessage),
     SecurityAction(SecurityMessage),
+    DeviceInfoAction(DeviceInfoMessage),
     RefreshButtonPressed,
     RebootButtonPressed,
     LoadDevices(Vec<Phone>),
@@ -177,6 +182,7 @@ impl UadGui {
                 "s" => Some(Message::SettingsPressed),
                 "w" => Some(Message::WirelessPressed),
                 "d" => Some(Message::SecurityPressed),
+                "e" => Some(Message::DeviceInfoPressed),
                 _ => None,
             },
             _ => None,
@@ -247,6 +253,16 @@ impl UadGui {
                     task
                 }
             }
+            Message::DeviceInfoPressed => {
+                self.view = View::DeviceInfo;
+                self.deviceinfo_view
+                    .on_show(self.selected_device.as_ref())
+                    .map(Message::DeviceInfoAction)
+            }
+            Message::DeviceInfoAction(msg) => self
+                .deviceinfo_view
+                .update(self.selected_device.as_ref(), msg)
+                .map(Message::DeviceInfoAction),
             Message::WirelessAction(msg) => {
                 let (task, refresh) = self
                     .wireless_view
@@ -470,6 +486,7 @@ impl UadGui {
                 View::List => NavTab::Apps,
                 View::Wireless => NavTab::Wireless,
                 View::Security => NavTab::Security,
+                View::DeviceInfo => NavTab::DeviceInfo,
                 View::About => NavTab::About,
                 View::Settings => NavTab::Settings,
             },
@@ -497,6 +514,10 @@ impl UadGui {
                 .security_view
                 .view(self.selected_device.as_ref())
                 .map(Message::SecurityAction),
+            View::DeviceInfo => self
+                .deviceinfo_view
+                .view(self.selected_device.as_ref())
+                .map(Message::DeviceInfoAction),
         };
 
         column![navigation_container, main_container]
