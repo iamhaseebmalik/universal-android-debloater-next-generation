@@ -1,54 +1,316 @@
-# Universal Android Debloater Next Generation
+<div align="center">
 
-> [!warning]
-> **DISCLAIMER**: Use at your own risk. We're not responsible for anything that could happen to your devices.
+# Universal Android Debloater · NG
 
-<div align=center>
-<img width=75% alt="screenshot of apps view" src=./resources/screenshots/v1.0.2.png>
+**Remove bloatware from any Android phone. No root needed. Now over Wi-Fi too.**
+
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-6C5CE7?style=flat-square)](LICENSE)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-Intel%20%7C%20Apple%20Silicon-000000?style=flat-square&logo=apple&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-x86__64%20%7C%20ARM-FCC624?style=flat-square&logo=linux&logoColor=black)
+![Built with Rust](https://img.shields.io/badge/built%20with-Rust-B7410E?style=flat-square&logo=rust&logoColor=white)
+
+<img width="80%" alt="UAD-ng home screen" src="./resources/screenshots/home.png">
+
 </div>
 
-This is a detached fork of the [UAD project](https://github.com/0x192/universal-android-debloater). This aims to improve privacy and efficiency (energy, speed, memory) by removing unnecessary and obscure system apps.
-This can also improve security by reducing the [attack surface](https://en.wikipedia.org/wiki/Attack_surface). Read [the wiki](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/wiki) for more details.
+> [!WARNING]
+> **Use at your own risk.** Removing the wrong system app can make a phone unstable or stuck at boot.
+> **Back up your phone first**, stick to the **Recommended** list, and read the description of every package before removing it.
 
-## Documentation
+UAD-ng removes the pre-installed apps you never asked for: carrier apps, OEM extras, trackers and duplicates. It runs on your **computer** and talks to your phone through **ADB** (Android Debug Bridge). Fewer apps means better **privacy**, **battery life** and **performance**, and a smaller **attack surface**.
 
-Everything about UAD-ng (and related stuff) can be found on the Wiki, such as:
+This fork is built on [UAD-ng](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) and adds:
 
-- [Getting started](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/wiki/Getting-started)
-- Features of this app
-- [Usage guide](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/wiki/Usage)
-- Suggested Android app replacements
-- How to get the cutting-edge version by [building the source-code](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/wiki/Building-from-source)
-- Weird things OEMs do
-- [Suggested apps for analyzing APKs](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/wiki/How-to-contribute#useful-apps)
+- 📶 **Wireless debugging.** Connect with a **QR code**, a pairing code or one click from USB. No cable needed.
+- 🎨 **A redesigned interface.** Modern Dark, Light and Lupin themes, clearer buttons, and readable contrast everywhere.
 
-## Privacy
+---
 
-UAD-ng does not collect or transmit any user data. The only external connections are `GET` requests to GitHub for fetching the [package list](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json) ([crates/uad-core/src/uad_lists.rs](crates/uad-core/src/uad_lists.rs)) and checking for updates ([crates/uad-core/src/update.rs](crates/uad-core/src/update.rs)).
+## Contents
 
-## Contact
+- [Features](#-features)
+- [Screenshots](#-screenshots)
+- [Quick start](#-quick-start)
+- [Install & run](#-install--run): [Windows](#-windows) · [macOS](#-macos) · [Linux](#-linux)
+- [Connect your phone](#-connect-your-phone): [USB](#usb) · [Wi-Fi](#wi-fi-wireless-debugging)
+- [How to debloat safely](#-how-to-debloat-safely)
+- [Troubleshooting](#-troubleshooting)
+- [Updating](#-updating)
+- [Privacy](#-privacy) · [Credits](#-credits) · [License](#-license)
 
-**For real-time communication and support, consider joining our Discord guild:**
+---
 
-[<img width=64em alt="Discord symbol" src=./resources/images/icon_clyde_blurple.svg>](https://discord.gg/CzwbMCPEZa)
+## ✨ Features
 
-**If you prefer using Matrix, we have a bridge to Discord:**
+| | |
+|---|---|
+| 🧹 **Debloat without root** | Uninstall or disable system apps for the current user. Everything can be restored. |
+| 📚 **Curated package lists** | Every package has a description and a safety rating (*Recommended → Unsafe*), sorted by Google, OEM, carrier and AOSP. |
+| 📶 **Wireless ADB** | QR-code pairing, pairing-code pairing, USB-to-Wi-Fi switch, and remembered devices that reconnect on startup. |
+| 👥 **Multi-user** | Works on work profiles and secondary users, and can apply changes to all users at once. |
+| 💾 **Backup & restore** | Save the state of your phone and roll back in one click. |
+| 📱 **Multi-device** | Connect several phones at once and switch between them. |
+| 📝 **Full log** | Every action is logged, so you always know what changed. |
+| 🎨 **Themes** | Dark, Light, Lupin, or follow your system's theme. |
 
-[<img width=64em src=https://matrix.org/images/matrix-favicon.svg>](https://matrix.to/#/#uad-ng:matrix.org)
+## 🖼 Screenshots
 
-## Friends
+<table>
+<tr>
+<td width="50%"><img alt="Wireless debugging screen" src="./resources/screenshots/wireless.png"><p align="center"><b>Wireless debugging</b>: QR code, pairing code or USB → Wi-Fi</p></td>
+<td width="50%"><img alt="About screen" src="./resources/screenshots/about.png"><p align="center"><b>About</b>: package list and ADB status</p></td>
+</tr>
+</table>
 
-Several projects integrate with or depend on UAD-ng's data and tools:
+---
 
-- **[Canta](https://github.com/samolego/Canta)** — A mobile Android debloater that uses Shizuku for rootless privilege escalation. It integrates with UAD-ng's Universal Debloat List to provide safe package recommendations without requiring a PC.
+## 🚀 Quick start
 
-- **Projects by [Muntashir Akon](https://github.com/MuntashirAkon):**
-  - **[AppManager](https://github.com/MuntashirAkon/AppManager)** — An advanced Android app manager with powerful debloating features.
-  - **[android-debloat-list](https://github.com/MuntashirAkon/android-debloat-list)** — A comprehensive, community-driven list of Android packages to debloat, based on UAD-ng's list.
-- **[De-Bloater](https://github.com/sunilpaulmathew/De-Bloater)** — An application using the power of Magisk to debloat unwanted system apps!
+1. **On the phone:** open *Settings → About phone* and tap **Build number** 7 times to unlock *Developer options*.
+   Then turn on **USB debugging** in *Settings → System → Developer options* (also **Wireless debugging** if you want Wi-Fi).
+2. **On the computer:** install **ADB** and **Rust**, then build the app (steps for your OS are below). It takes about 5 minutes the first time.
+3. **Connect** the phone by USB, or over Wi-Fi from the **Wireless** tab. Tap **Allow** on the phone when it asks.
+4. Pick packages from the **Recommended** list, click **Review selection**, then **Apply**.
 
-## Special thanks
+> [!TIP]
+> Signed in to a Samsung, Xiaomi or other manufacturer account? **Sign out of it before** removing that manufacturer's packages, or the phone may lock you out.
 
-- [@0x192](https://github.com/0x192) who created the original UAD project.
-- [@mawilms](https://github.com/mawilms) for his LotRO plugin manager ([Lembas](https://github.com/mawilms/lembas)) which helped a lot to understand how to use the [Iced](https://github.com/iced-rs/iced) GUI library.
-- [@casperstorm](https://github.com/casperstorm) for the UI/UX inspiration.
+---
+
+## 📦 Install & run
+
+All three systems use the same steps: install the prerequisites, clone the repo, build, and run.
+
+> [!NOTE]
+> The build command turns off the built-in updater (`no-self-update`). The updater downloads releases from the original project, which don't include this fork's features. To update this fork, see [Updating](#-updating).
+
+### 🪟 Windows
+
+<details open>
+<summary><b>Windows 10 / 11: step by step</b></summary>
+
+**1. Install the prerequisites.** Open **PowerShell** and run:
+
+```powershell
+winget install --id Rustlang.Rustup -e
+winget install --id Git.Git -e
+winget install --id Google.PlatformTools -e
+winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+These install Rust, Git, ADB, and the C++ build tools that Rust needs on Windows.
+
+**2. Close PowerShell and open it again** so the new commands are found. Then check:
+
+```powershell
+rustc --version
+adb version
+```
+
+**3. Download and build:**
+
+```powershell
+git clone https://github.com/iamhaseebmalik/universal-android-debloater-next-generation.git
+cd universal-android-debloater-next-generation
+cargo build --release --locked -p uad-gui --no-default-features --features wgpu,img,no-self-update
+```
+
+**4. Run it:**
+
+```powershell
+.\target\release\uad-ng.exe
+```
+
+💡 To launch it from the Start menu, right-click `target\release\uad-ng.exe` → **Pin to Start**, or copy it anywhere you like. It's a single file.
+
+> **Phone not detected over USB?** Windows may need your phone maker's USB driver (for example the *Samsung Android USB Driver*), or the [Google USB Driver](https://developer.android.com/studio/run/win-usb) for Pixels. Wi-Fi debugging doesn't need any driver.
+
+</details>
+
+### 🍎 macOS
+
+<details open>
+<summary><b>macOS 12+ (Apple Silicon & Intel): step by step</b></summary>
+
+**1. Install the prerequisites.** Open **Terminal** and run:
+
+```bash
+xcode-select --install
+```
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+```bash
+brew install --cask android-platform-tools
+```
+
+These install Apple's command-line tools, Rust (via the official installer), and ADB (via [Homebrew](https://brew.sh)).
+
+**2. Open a new Terminal window**, then check:
+
+```bash
+rustc --version && adb version
+```
+
+**3. Download and build:**
+
+```bash
+git clone https://github.com/iamhaseebmalik/universal-android-debloater-next-generation.git
+cd universal-android-debloater-next-generation
+cargo build --release --locked -p uad-gui --no-default-features --features wgpu,img,no-self-update
+```
+
+**4. Run it:**
+
+```bash
+./target/release/uad-ng
+```
+
+💡 Optional: copy it somewhere on your `PATH` so you can launch it by typing `uad-ng`:
+
+```bash
+sudo cp target/release/uad-ng /usr/local/bin/
+```
+
+</details>
+
+### 🐧 Linux
+
+<details open>
+<summary><b>Debian / Ubuntu / Mint · Fedora · Arch: step by step</b></summary>
+
+**1. Install the build tools and ADB** for your distribution:
+
+```bash
+# Debian, Ubuntu, Linux Mint, Pop!_OS
+sudo apt update && sudo apt install -y build-essential pkg-config libfontconfig1-dev libfreetype-dev git adb
+```
+
+```bash
+# Fedora
+sudo dnf install -y gcc pkgconf-pkg-config fontconfig-devel freetype-devel git android-tools
+```
+
+```bash
+# Arch, Manjaro, EndeavourOS
+sudo pacman -S --needed base-devel pkgconf fontconfig freetype2 git android-tools
+```
+
+**2. Install Rust:**
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
+```
+
+**3. Download and build:**
+
+```bash
+git clone https://github.com/iamhaseebmalik/universal-android-debloater-next-generation.git
+cd universal-android-debloater-next-generation
+cargo build --release --locked -p uad-gui --no-default-features --features wgpu,img,no-self-update
+```
+
+**4. Run it:**
+
+```bash
+./target/release/uad-ng
+```
+
+💡 Optional: install it system-wide:
+
+```bash
+sudo install -m 755 target/release/uad-ng /usr/local/bin/uad-ng
+```
+
+> **"No permissions" / device not found over USB?** Install your distro's Android udev rules (`android-udev` on Arch, `android-sdk-platform-tools-common` on Debian/Ubuntu), then unplug and replug the phone.
+
+</details>
+
+---
+
+## 🔌 Connect your phone
+
+### USB
+
+1. Turn on **USB debugging** (see [Quick start](#-quick-start)).
+2. Plug in the phone and choose **File transfer** if it asks for a USB mode.
+3. Tap **Allow** on the *"Allow USB debugging?"* prompt. Tick *Always allow from this computer*.
+4. Click **⟳ Refresh** in the app. Your phone appears in the device picker.
+
+### Wi-Fi (Wireless debugging)
+
+Open the **Wireless** tab (or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd>). The phone and computer must be on the **same Wi-Fi network**.
+
+| Method | Android version | How |
+|---|---|---|
+| **QR code** ⭐ | 11 and newer | Click **Show QR code**. On the phone: *Developer options → Wireless debugging → Pair device with QR code*, then scan. The app pairs and connects automatically. |
+| **Pairing code** | 11 and newer | On the phone: *Wireless debugging → Pair device with pairing code*. Type the **IP:port** and **6-digit code** it shows, then click **Pair & connect**. |
+| **USB → Wi-Fi** | Any | Connect once by USB, then click **Switch to Wi-Fi**. You can unplug the cable afterwards. This lasts until the phone reboots. |
+| **IP address** | Any | Already paired? Type the address shown under *Wireless debugging* and click **Connect**. |
+
+Connected phones show **(Wi-Fi)** in the device picker. The app **remembers** them and reconnects on the next launch. If the phone's port changed (Android picks a new one every time Wireless debugging is turned on), the app finds the phone on the network and updates the saved address.
+
+---
+
+## 🛡 How to debloat safely
+
+1. **Back up first:** go to *Settings (⚙) → Backup / Restore → Backup*.
+2. Keep the filter on **Recommended**. Packages marked **Unsafe** are locked unless you turn on expert mode in Settings. Leave it off.
+3. Click a package to read **what it does** before selecting it.
+4. Prefer **Disable** to **Uninstall** where your phone supports it (*Settings → Clear and disable packages instead of uninstalling them*).
+5. Click **Review selection** and check the summary, then click **Apply**.
+6. Changed your mind? Filter by **Uninstalled** or **Disabled** and click **Restore**, or use *Settings → Restore*.
+
+> [!IMPORTANT]
+> "Uninstalling" a system app only removes it **for your user**. It doesn't delete it from the system partition. A **factory reset** brings every app back, and so does `adb shell cmd package install-existing <package>`.
+
+---
+
+## 🧰 Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| **"ADB is not installed"** | Install ADB for your OS (see above), then **restart the app**. Check with `adb version` in a terminal. |
+| **Phone shows as *unauthorized*** | Unlock the phone and accept the *Allow USB debugging?* prompt. If it never appears, revoke USB debugging authorizations in Developer options and replug. |
+| **Phone not detected (Windows)** | Install your phone maker's USB driver, or use the **Wireless** tab instead. |
+| **Phone not detected (Linux)** | Install the Android udev rules (see the Linux section), then replug. |
+| **Wi-Fi: "Connection refused"** | Make sure *Wireless debugging* is **on** and both devices are on the same network. Then use **Show QR code** or click **Connect** next to the remembered device. The app finds the new port itself. |
+| **Wi-Fi: QR code never pairs** | Some networks (guest/office Wi-Fi) block device discovery. Use **Pair with pairing code**, or a home or hotspot network. |
+| **App window doesn't open (Linux/VM)** | Your GPU driver may lack Vulkan support. Run `ICED_BACKEND=tiny-skia ./target/release/uad-ng` to use software rendering. |
+| **Build error: `linker not found` (Windows)** | The C++ build tools are missing. Rerun the last `winget` command from the Windows section. |
+| **Phone acts up after removing something** | Restore the package (see above). If it won't boot, a factory reset brings everything back. |
+
+Logs are in the folder that **About → Locate the logfiles** opens.
+
+---
+
+## 🔄 Updating
+
+From the folder you cloned:
+
+```bash
+git pull
+cargo build --release --locked -p uad-gui --no-default-features --features wgpu,img,no-self-update
+```
+
+The debloat **package lists** update separately and automatically. You can also click **About → Update** to fetch them right away.
+
+---
+
+## 🔒 Privacy
+
+UAD-ng doesn't collect or send any of your data. It only makes `GET` requests to GitHub to download the [package list](resources/assets/uad_lists.json) ([crates/uad-core/src/uad_lists.rs](crates/uad-core/src/uad_lists.rs)) and to check for new versions ([crates/uad-core/src/update.rs](crates/uad-core/src/update.rs)). Wireless pairing happens **only on your local network**.
+
+## 🙏 Credits
+
+- **[Universal-Debloater-Alliance](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation)**: UAD-ng, which this fork is built on, and the community-maintained package lists. Questions about specific packages belong in [their wiki](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/wiki) and [Discord](https://discord.gg/CzwbMCPEZa).
+- **[@0x192](https://github.com/0x192)**: the original Universal Android Debloater.
+- **[Iced](https://github.com/iced-rs/iced)**: the Rust GUI library behind the interface.
+
+## 📄 License
+
+[GPL-3.0](LICENSE). You're free to use, study, share and modify this software, as long as your changes stay open source under the same license.
