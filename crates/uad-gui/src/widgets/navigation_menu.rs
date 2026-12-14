@@ -19,6 +19,7 @@ pub const ICONS: Font = Font {
 pub enum NavTab {
     Apps,
     Wireless,
+    Security,
     About,
     Settings,
 }
@@ -143,6 +144,14 @@ pub fn nav_menu<'a>(
                 active == NavTab::Wireless
             ),
             "Connect over Wi-Fi (Ctrl+Shift+W)",
+        ),
+        with_tooltip(
+            tab(
+                "Security",
+                Message::SecurityPressed,
+                active == NavTab::Security
+            ),
+            "Remove device-admin & ransomware apps (Ctrl+Shift+D)",
         ),
         with_tooltip(
             tab("About", Message::AboutPressed, active == NavTab::About),

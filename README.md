@@ -33,6 +33,7 @@ UAD-ng removes the pre-installed apps you never asked for: carrier apps, OEM ext
 This fork is built on [UAD-ng](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) and adds:
 
 - 📶 **Wireless debugging.** Connect with a **QR code**, a pairing code or one click from USB. No cable needed.
+- 🛡 **Device-admin & ransomware app removal.** Find apps that hijacked device-admin rights (ransomware, fake "security" apps, loan-scam lockers) and remove them in one click.
 - 🎨 **A redesigned interface.** Modern Dark, Light and Lupin themes, clearer buttons, and readable contrast everywhere.
 
 ---
@@ -45,6 +46,7 @@ This fork is built on [UAD-ng](https://github.com/Universal-Debloater-Alliance/u
 - [Download & run](#-download--run) (easiest)
 - [Build from source](#-build-from-source): [Windows](#-windows) · [macOS](#-macos) · [Linux](#-linux)
 - [Connect your phone](#-connect-your-phone): [USB](#usb) · [Wi-Fi](#wi-fi-wireless-debugging)
+- [Remove ransomware & device-admin apps](#-remove-ransomware--device-admin-apps)
 - [How to debloat safely](#-how-to-debloat-safely)
 - [Troubleshooting](#-troubleshooting)
 - [Updating](#-updating)
@@ -59,6 +61,7 @@ This fork is built on [UAD-ng](https://github.com/Universal-Debloater-Alliance/u
 | 🧹 **Debloat without root** | Uninstall or disable system apps for the current user. Everything can be restored. |
 | 📚 **Curated package lists** | Every package has a description and a safety rating (*Recommended → Unsafe*), sorted by Google, OEM, carrier and AOSP. |
 | 📶 **Wireless ADB** | QR-code pairing, pairing-code pairing, USB-to-Wi-Fi switch, and remembered devices that reconnect on startup. |
+| 🛡 **Device-admin removal** | Lists every app with admin rights, flags suspicious ones, and removes them even when Android's *Uninstall* button is greyed out. |
 | 👥 **Multi-user** | Works on work profiles and secondary users, and can apply changes to all users at once. |
 | 💾 **Backup & restore** | Save the state of your phone and roll back in one click. |
 | 📱 **Multi-device** | Connect several phones at once and switch between them. |
@@ -312,6 +315,22 @@ Open the **Wireless** tab (or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd
 | **IP address** | Any | Already paired? Type the address shown under *Wireless debugging* and click **Connect**. |
 
 Connected phones show **(Wi-Fi)** in the device picker. The app **remembers** them and reconnects on the next launch. If the phone's port changed (Android picks a new one every time Wireless debugging is turned on), the app finds the phone on the network and updates the saved address.
+
+---
+
+## 🚨 Remove ransomware & device-admin apps
+
+Malicious apps register as **device administrators** so Android won't let you uninstall them, then lock the screen, change your PIN or threaten to erase the phone. The **Security** tab (Ctrl+Shift+D) removes them without root:
+
+1. **Screen locked?** Restart the phone in **Safe mode** (hold Power, then long-press *Power off*; on some phones hold Volume Down while it boots). Third-party apps can't run there.
+2. Turn on **USB debugging**, connect the phone and open the **Security** tab. Every app with admin rights is listed with what it can do; suspicious ones are marked in red and listed first.
+3. Click **Remove → Yes, remove it**. The app is stopped, loses its overlay and accessibility access, is disabled (which drops its admin rights) and uninstalled. Each step is shown with ✓ or ✗.
+4. Restart normally.
+
+> [!IMPORTANT]
+> Apps that manage the phone for an organization (company device management, work profiles, phone-financing locks) are protected by Android and are **not** touched. If ransomware changed your PIN, Android can't clear it without the old one: a factory reset is the only way back in. **Never pay the ransom.**
+
+Also flags known risky pre-installed admins, such as Transsion's *SecurityCom* (`com.scorpio.securitycom`) on Tecno / Infinix / itel phones, which can install apps from a server ([analysis](https://github.com/TisoneK/security-plugin)).
 
 ---
 

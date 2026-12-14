@@ -6,6 +6,7 @@ use crate::views::about::{About as AboutView, Message as AboutMessage};
 use crate::views::list::{
     List as AppsView, LoadingState as ListLoadingState, Message as AppsMessage,
 };
+use crate::views::security::{Message as SecurityMessage, Security as SecurityView};
 use crate::views::settings::{Message as SettingsMessage, Settings as SettingsView};
 use crate::views::wireless::{Message as WirelessMessage, Wireless as WirelessView};
 use crate::widgets::navigation_menu::{NavTab, nav_menu};
@@ -40,6 +41,7 @@ enum View {
     About,
     Settings,
     Wireless,
+    Security,
 }
 
 #[derive(Default, Clone)]
@@ -55,6 +57,7 @@ pub struct UadGui {
     about_view: AboutView,
     settings_view: SettingsView,
     wireless_view: WirelessView,
+    security_view: SecurityView,
     devices_list: Vec<Phone>,
     /// index of `devices_list`
     selected_device: Option<Phone>,
@@ -69,12 +72,14 @@ pub enum Message {
     AboutPressed,
     SettingsPressed,
     WirelessPressed,
+    SecurityPressed,
     AppsPress,
     DeviceSelected(Phone),
     AboutAction(AboutMessage),
     AppsAction(AppsMessage),
     SettingsAction(SettingsMessage),
     WirelessAction(WirelessMessage),
+    SecurityAction(SecurityMessage),
     RefreshButtonPressed,
     RebootButtonPressed,
     LoadDevices(Vec<Phone>),
@@ -171,6 +176,7 @@ impl UadGui {
                 "i" => Some(Message::AboutPressed),
                 "s" => Some(Message::SettingsPressed),
                 "w" => Some(Message::WirelessPressed),
+                "d" => Some(Message::SecurityPressed),
                 _ => None,
             },
             _ => None,
@@ -223,6 +229,23 @@ impl UadGui {
                 self.view = View::Wireless;
                 self.wireless_view.reload_saved();
                 Task::none()
+            }
+            Message::SecurityPressed => {
+                self.view = View::Security;
+                self.security_view
+                    .on_show(self.selected_device.as_ref())
+                    .map(Message::SecurityAction)
+            }
+            Message::SecurityAction(msg) => {
+                let (task, refresh) = self
+                    .security_view
+                    .update(self.selected_device.as_ref(), msg);
+                let task = task.map(Message::SecurityAction);
+                if refresh {
+                    Task::batch([task, self.update(Message::RefreshButtonPressed)])
+                } else {
+                    task
+                }
             }
             Message::WirelessAction(msg) => {
                 let (task, refresh) = self
@@ -446,6 +469,7 @@ impl UadGui {
             match self.view {
                 View::List => NavTab::Apps,
                 View::Wireless => NavTab::Wireless,
+                View::Security => NavTab::Security,
                 View::About => NavTab::About,
                 View::Settings => NavTab::Settings,
             },
@@ -469,6 +493,10 @@ impl UadGui {
                 .wireless_view
                 .view(self.selected_device.as_ref())
                 .map(Message::WirelessAction),
+            View::Security => self
+                .security_view
+                .view(self.selected_device.as_ref())
+                .map(Message::SecurityAction),
         };
 
         column![navigation_container, main_container]

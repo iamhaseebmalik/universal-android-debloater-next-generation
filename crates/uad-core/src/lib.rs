@@ -10,6 +10,7 @@
 pub mod adb;
 pub mod config;
 pub mod save;
+pub mod security;
 pub mod sync;
 pub mod uad_lists;
 pub mod update;
