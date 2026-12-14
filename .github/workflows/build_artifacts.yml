@@ -21,7 +21,7 @@ jobs:
           - build_target: linux
             os: ubuntu-22.04
           - build_target: macos
-            os: macos-15
+            os: macos-14
           - build_target: macos-intel
             os: macos-15-intel
           - build_target: windows
@@ -83,7 +83,7 @@ jobs:
           - build_target: linux
             os: ubuntu-22.04
           - build_target: macos
-            os: macos-15
+            os: macos-14
           - build_target: macos-intel
             os: macos-15-intel
           - build_target: windows
