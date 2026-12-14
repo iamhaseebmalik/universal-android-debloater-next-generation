@@ -14,6 +14,7 @@ pub mod sync;
 pub mod uad_lists;
 pub mod update;
 pub mod utils;
+pub mod wireless;
 
 use std::path::PathBuf;
 use std::sync::LazyLock;

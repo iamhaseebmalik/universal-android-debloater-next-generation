@@ -79,6 +79,16 @@ pub fn nav_menu<'a>(
         .style(style::Container::Tooltip)
         .gap(4);
 
+    let wireless_btn = button_primary("Wireless").on_press(Message::WirelessPressed);
+
+    let wireless_btn = tooltip(
+        wireless_btn,
+        "Connect over Wi-Fi (Ctrl+Shift+W)",
+        tooltip::Position::Bottom,
+    )
+    .style(style::Container::Tooltip)
+    .gap(4);
+
     let about_btn = button_primary("About").on_press(Message::AboutPressed);
 
     let about_btn = tooltip(about_btn, "(Ctrl+Shift+I)", tooltip::Position::Bottom)
@@ -111,6 +121,7 @@ pub fn nav_menu<'a>(
             uad_version_text,
             update_btn,
             apps_btn,
+            wireless_btn,
             about_btn,
             settings_btn,
         ]
@@ -125,6 +136,7 @@ pub fn nav_menu<'a>(
             uad_version_text,
             update_btn,
             apps_btn,
+            wireless_btn,
             about_btn,
             settings_btn,
         ]

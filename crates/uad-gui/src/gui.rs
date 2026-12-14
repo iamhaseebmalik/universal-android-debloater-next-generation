@@ -7,6 +7,7 @@ use crate::views::list::{
     List as AppsView, LoadingState as ListLoadingState, Message as AppsMessage,
 };
 use crate::views::settings::{Message as SettingsMessage, Settings as SettingsView};
+use crate::views::wireless::{Message as WirelessMessage, Wireless as WirelessView};
 use crate::widgets::navigation_menu::nav_menu;
 use iced::font;
 use iced::widget::column;
@@ -22,10 +23,12 @@ use log::{error, info};
 #[cfg(feature = "self-update")]
 use std::path::PathBuf;
 use uad_core::adb;
+use uad_core::config::Config;
 use uad_core::sync::{Phone, get_devices_list, initial_load};
 use uad_core::uad_lists::UadListState;
 use uad_core::update::{Release, SelfUpdateState, SelfUpdateStatus, get_latest_release};
 use uad_core::utils::{FULL_NAME, NAME};
+use uad_core::wireless::reconnect_all;
 
 #[cfg(feature = "self-update")]
 use uad_core::update::{BIN_NAME, download_update_to_temp_file, remove_file};
@@ -36,6 +39,7 @@ enum View {
     List,
     About,
     Settings,
+    Wireless,
 }
 
 #[derive(Default, Clone)]
@@ -50,6 +54,7 @@ pub struct UadGui {
     apps_view: AppsView,
     about_view: AboutView,
     settings_view: SettingsView,
+    wireless_view: WirelessView,
     devices_list: Vec<Phone>,
     /// index of `devices_list`
     selected_device: Option<Phone>,
@@ -63,11 +68,13 @@ pub enum Message {
     /// Navigation Panel
     AboutPressed,
     SettingsPressed,
+    WirelessPressed,
     AppsPress,
     DeviceSelected(Phone),
     AboutAction(AboutMessage),
     AppsAction(AppsMessage),
     SettingsAction(SettingsMessage),
+    WirelessAction(WirelessMessage),
     RefreshButtonPressed,
     RebootButtonPressed,
     LoadDevices(Vec<Phone>),
@@ -100,6 +107,21 @@ impl UadGui {
                     .map(Message::FontLoaded),
                 Task::perform(async { initial_load() }, Message::ADBSatisfied),
                 Task::perform(async { get_devices_list() }, Message::LoadDevices),
+                // Reconnect remembered Wi-Fi devices without delaying the USB device listing.
+                Task::perform(
+                    async {
+                        let saved = Config::load_configuration_file().wireless_devices;
+                        if saved.is_empty() {
+                            None
+                        } else {
+                            for (old, new) in reconnect_all(&saved) {
+                                Config::replace_wireless_device(&old, &new);
+                            }
+                            Some(get_devices_list())
+                        }
+                    },
+                    |devices| devices.map_or(Message::Nothing, Message::LoadDevices),
+                ),
                 Task::perform(
                     async move { get_latest_release() },
                     Message::GetLatestRelease,
@@ -148,6 +170,7 @@ impl UadGui {
                 "a" => Some(Message::AppsPress),
                 "i" => Some(Message::AboutPressed),
                 "s" => Some(Message::SettingsPressed),
+                "w" => Some(Message::WirelessPressed),
                 _ => None,
             },
             _ => None,
@@ -195,6 +218,22 @@ impl UadGui {
             Message::SettingsPressed => {
                 self.view = View::Settings;
                 Task::none()
+            }
+            Message::WirelessPressed => {
+                self.view = View::Wireless;
+                self.wireless_view.reload_saved();
+                Task::none()
+            }
+            Message::WirelessAction(msg) => {
+                let (task, refresh) = self
+                    .wireless_view
+                    .update(self.selected_device.as_ref(), msg);
+                let task = task.map(Message::WirelessAction);
+                if refresh {
+                    Task::batch([task, self.update(Message::RefreshButtonPressed)])
+                } else {
+                    task
+                }
             }
             Message::RefreshButtonPressed => {
                 self.apps_view = AppsView::default();
@@ -419,6 +458,10 @@ impl UadGui {
                 .settings_view
                 .view(&selected_device, &self.apps_view)
                 .map(Message::SettingsAction),
+            View::Wireless => self
+                .wireless_view
+                .view(self.selected_device.as_ref())
+                .map(Message::WirelessAction),
         };
 
         column![navigation_container, main_container]

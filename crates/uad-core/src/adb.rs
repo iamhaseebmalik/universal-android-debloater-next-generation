@@ -111,21 +111,71 @@ impl ACommand {
             .run()?
             .lines()
             .skip(1) // header
-            .map(|dev_stat| {
-                let tab_idx = dev_stat
-                    // OS-specific?
-                    .find('\t')
-                    // True on Linux,
-                    // no matter if ADB is piped or connected to terminal
-                    .expect("There must be 1 tab after serial");
-                (
+            .filter_map(|dev_stat| {
+                // True on Linux,
+                // no matter if ADB is piped or connected to terminal.
+                // Skip anything else (blank lines, daemon chatter).
+                let tab_idx = dev_stat.find('\t')?;
+                Some((
                     // serial
                     dev_stat[..tab_idx].to_string(),
                     // status
                     dev_stat[(tab_idx + 1)..].to_string(),
-                )
+                ))
             })
             .collect())
+    }
+
+    /// `pair <host>:<port> <code>` sub-command (Android 11+ Wireless debugging).
+    ///
+    /// Note: ADB may exit with `0` even when pairing failed,
+    /// so the raw output is returned for the caller to validate.
+    pub fn pair(mut self, host_port: &str, code: &str) -> Result<String, String> {
+        self.0.args(["pair", host_port, code]);
+        self.run()
+    }
+
+    /// `connect <host>[:<port>]` sub-command.
+    ///
+    /// Note: ADB exits with `0` even when it "failed to connect",
+    /// so the raw output is returned for the caller to validate.
+    pub fn connect(mut self, host_port: &str) -> Result<String, String> {
+        self.0.args(["connect", host_port]);
+        self.run()
+    }
+
+    /// `disconnect <host>[:<port>]` sub-command.
+    pub fn disconnect(mut self, host_port: &str) -> Result<String, String> {
+        self.0.args(["disconnect", host_port]);
+        self.run()
+    }
+
+    /// `tcpip <port>` sub-command: restarts `adbd` on the device
+    /// listening on TCP `port` (legacy wireless mode, any Android version).
+    ///
+    /// If `device_serial` is empty, it lets ADB choose the default device.
+    pub fn tcpip<S: AsRef<str>>(mut self, device_serial: S, port: u16) -> Result<String, String> {
+        let serial = device_serial.as_ref();
+        if !serial.is_empty() {
+            self.0.args(["-s", serial]);
+        }
+        self.0.args(["tcpip", &port.to_string()]);
+        self.run()
+    }
+
+    /// `mdns services` sub-command, parsed into `(instance, service_type, host_port)`.
+    ///
+    /// ## Format
+    /// Tab-separated columns (shown here with spaces):
+    /// ```txt
+    /// List of discovered mdns services
+    /// adb-R58M1234-AbCdEf  _adb-tls-connect._tcp  192.168.1.23:37023
+    /// uadng-1a2b3c         _adb-tls-pairing._tcp  192.168.1.23:41567
+    /// ```
+    /// Older ADB versions append a trailing `.` to the service type.
+    pub fn mdns_services(mut self) -> Result<Vec<MdnsService>, String> {
+        self.0.args(["mdns", "services"]);
+        Ok(parse_mdns_services(&self.run()?))
     }
 
     /// `version` sub-command
@@ -210,6 +260,36 @@ impl ACommand {
             }
         }
     }
+}
+
+/// A service advertised over mDNS and seen by the ADB server.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MdnsService {
+    /// Service instance name, e.g. `adb-R58M1234-AbCdEf`
+    pub instance: String,
+    /// e.g. `_adb-tls-pairing._tcp` or `_adb-tls-connect._tcp` (no trailing dot)
+    pub service_type: String,
+    /// `<ip>:<port>`
+    pub host_port: String,
+}
+
+fn parse_mdns_services(out: &str) -> Vec<MdnsService> {
+    out.lines()
+        .filter_map(|ln| {
+            let mut cols = ln.split('\t').map(str::trim).filter(|c| !c.is_empty());
+            let instance = cols.next()?;
+            let service_type = cols.next()?.trim_end_matches('.');
+            let host_port = cols.next()?;
+            if !service_type.starts_with('_') || !host_port.contains(':') {
+                return None;
+            }
+            Some(MdnsService {
+                instance: instance.to_string(),
+                service_type: service_type.to_string(),
+                host_port: host_port.to_string(),
+            })
+        })
+        .collect()
 }
 
 impl Default for ACommand {
@@ -506,6 +586,23 @@ mod tests {
             "package:com.example\n",
         );
         assert_eq!(parse_package_list(output), ["com.example"]);
+    }
+
+    #[test]
+    fn mdns_services_parsing() {
+        let out = concat!(
+            "List of discovered mdns services\n",
+            "adb-R58M1234-AbCdEf\t_adb-tls-connect._tcp\t192.168.1.23:37023\n",
+            "uadng-1a2b3c\t_adb-tls-pairing._tcp.\t192.168.1.23:41567\n",
+            "garbage line\n",
+        );
+        let svcs = parse_mdns_services(out);
+        assert_eq!(svcs.len(), 2);
+        assert_eq!(svcs[0].service_type, "_adb-tls-connect._tcp");
+        assert_eq!(svcs[1].instance, "uadng-1a2b3c");
+        assert_eq!(svcs[1].service_type, "_adb-tls-pairing._tcp");
+        assert_eq!(svcs[1].host_port, "192.168.1.23:41567");
+        assert_eq!(parse_mdns_services(""), []);
     }
 
     #[test]

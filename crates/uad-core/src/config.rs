@@ -15,6 +15,9 @@ pub struct Config {
     pub general: GeneralSettings,
     #[serde(skip_serializing_if = "Vec::is_empty", default = "Vec::new")]
     pub devices: Vec<DeviceSettings>,
+    /// Wireless ADB addresses (`host:port`) to reconnect to on startup
+    #[serde(skip_serializing_if = "Vec::is_empty", default = "Vec::new")]
+    pub wireless_devices: Vec<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -84,6 +87,32 @@ impl Config {
         fs::write(path, toml).expect("Could not write config file to disk!");
     }
 
+    /// Remember a wireless address, so it's reconnected on next launch.
+    pub fn remember_wireless_device(address: &str) {
+        Self::edit_wireless_devices(&CONFIG_FILE, |list| {
+            if !list.iter().any(|a| a == address) {
+                list.push(address.to_string());
+            }
+        });
+    }
+
+    /// Forget a previously remembered wireless address.
+    pub fn forget_wireless_device(address: &str) {
+        Self::edit_wireless_devices(&CONFIG_FILE, |list| list.retain(|a| a != address));
+    }
+
+    /// Replace a remembered wireless address (e.g. the device's port changed).
+    pub fn replace_wireless_device(old: &str, new: &str) {
+        Self::edit_wireless_devices(&CONFIG_FILE, |list| replace_in(list, old, new));
+    }
+
+    fn edit_wireless_devices(path: &Path, f: impl FnOnce(&mut Vec<String>)) {
+        let mut config = Self::load_from_path(path);
+        f(&mut config.wireless_devices);
+        let toml = toml::to_string(&config).unwrap();
+        fs::write(path, toml).expect("Could not write config file to disk!");
+    }
+
     #[must_use]
     pub fn load_configuration_file() -> Self {
         Self::load_from_path(&CONFIG_FILE)
@@ -101,6 +130,15 @@ impl Config {
         let toml = toml::to_string(&Self::default()).unwrap();
         fs::write(path, toml).expect("Could not write config file to disk!");
         Self::default()
+    }
+}
+
+/// Replace `old` by `new` in place (keeping order), without creating duplicates.
+fn replace_in(list: &mut Vec<String>, old: &str, new: &str) {
+    list.retain(|a| a != new);
+    match list.iter_mut().find(|a| *a == old) {
+        Some(a) => new.clone_into(a),
+        None => list.push(new.to_string()),
     }
 }
 
@@ -219,6 +257,41 @@ multi_user_mode = false
         assert_eq!(saved.devices[1].device_id, "test-device");
         assert!(saved.devices[1].disable_mode);
         assert!(!saved.devices[1].multi_user_mode);
+    }
+
+    #[test]
+    fn wireless_devices_are_remembered_and_forgotten() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let add = |a: &str| {
+            Config::edit_wireless_devices(&path, |l| {
+                if !l.iter().any(|x| x == a) {
+                    l.push(a.to_string());
+                }
+            });
+        };
+        add("192.168.1.5:5555");
+        add("192.168.1.5:5555");
+        add("192.168.1.9:5555");
+        assert_eq!(
+            Config::load_from_path(&path).wireless_devices,
+            ["192.168.1.5:5555", "192.168.1.9:5555"]
+        );
+        Config::edit_wireless_devices(&path, |l| l.retain(|a| a != "192.168.1.5:5555"));
+        assert_eq!(
+            Config::load_from_path(&path).wireless_devices,
+            ["192.168.1.9:5555"]
+        );
+    }
+
+    #[test]
+    fn wireless_device_port_change_is_replaced_in_place() {
+        let mut list = vec!["10.0.0.2:5555".to_string(), "10.0.0.3:39237".to_string()];
+        replace_in(&mut list, "10.0.0.3:39237", "10.0.0.3:41011");
+        assert_eq!(list, ["10.0.0.2:5555", "10.0.0.3:41011"]);
+        // new address already known: no duplicate
+        replace_in(&mut list, "10.0.0.2:5555", "10.0.0.3:41011");
+        assert_eq!(list, ["10.0.0.3:41011"]);
     }
 
     #[test]

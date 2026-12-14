@@ -6,7 +6,7 @@
 )]
 use crate::theme::{ColorPalette, Theme};
 use iced::widget::{
-    button, checkbox, container, overlay, pick_list, radio, scrollable, text, text_editor,
+    button, checkbox, container, overlay, pick_list, qr_code, radio, scrollable, text, text_editor,
     text_input,
 };
 use iced::{Background, Border, Color, Shadow};
@@ -87,6 +87,22 @@ impl text::Catalog for Theme {
 }
 
 // Additional catalogs required by Iced 0.13 generic theming
+
+impl qr_code::Catalog for Theme {
+    type Class<'a> = qr_code::StyleFn<'a, Theme>;
+
+    // Always black-on-white, whatever the theme: dark-mode QR codes scan poorly.
+    fn default<'a>() -> <Self as qr_code::Catalog>::Class<'a> {
+        Box::new(|_: &Theme| qr_code::Style {
+            cell: Color::BLACK,
+            background: Color::WHITE,
+        })
+    }
+
+    fn style(&self, class: &<Self as qr_code::Catalog>::Class<'_>) -> qr_code::Style {
+        (class)(self)
+    }
+}
 
 impl text_input::Catalog for Theme {
     type Class<'a> = text_input::StyleFn<'a, Theme>;

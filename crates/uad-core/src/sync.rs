@@ -33,7 +33,11 @@ impl Default for Phone {
 
 impl std::fmt::Display for Phone {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.model)
+        if crate::wireless::is_wireless_serial(&self.adb_id) {
+            write!(f, "{} (Wi-Fi)", self.model)
+        } else {
+            write!(f, "{}", self.model)
+        }
     }
 }
 
@@ -468,7 +472,9 @@ pub fn get_devices_list() -> Vec<Phone> {
                 if devices.iter().all(|(_, stat)| stat != "device") {
                     return OperationResult::Retry(vec![]);
                 }
-                for device in devices {
+                // Wireless devices linger as "offline" after dropping;
+                // querying them would only produce errors.
+                for device in devices.iter().filter(|(_, stat)| stat != "offline") {
                     let serial = &device.0;
                     device_list.push(Phone {
                         model: format!("{} {}", get_device_brand(serial), get_device_model(serial)),
