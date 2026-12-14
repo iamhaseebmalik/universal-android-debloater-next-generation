@@ -1,4 +1,4 @@
-use crate::helpers::button_primary;
+use crate::helpers::{button_primary, button_secondary};
 use crate::style;
 use crate::theme::Theme;
 use crate::widgets::navigation_menu::ICONS;
@@ -16,7 +16,7 @@ use uad_core::utils::{
 use crate::views::settings::Settings;
 use crate::widgets::modal::Modal;
 use crate::widgets::package_row::{Message as RowMessage, PackageRow};
-use crate::widgets::text;
+use crate::widgets::{BOLD, text};
 use iced::widget::scrollable::{Direction, Scrollbar};
 use iced::widget::{
     Column, Space, button, checkbox, column, container, pick_list, radio, row, rule, scrollable,
@@ -102,6 +102,8 @@ pub enum Message {
     DescriptionEdit(text_editor::Action),
     CopyError(String),
     HideCopyConfirmation,
+    /// Handled by [`crate::gui::UadGui`]: open the Wireless view
+    GoToWireless,
 }
 
 pub struct SummaryEntry {
@@ -172,7 +174,8 @@ impl List {
             Message::GoToUrl(url) => Self::on_go_to_url(url),
             Message::ExportSelection => self.on_export_selection(),
             Message::SelectionExported(res) => self.on_selection_exported(res),
-            Message::Nothing => Task::none(),
+            // `GoToWireless` is handled by the parent view
+            Message::Nothing | Message::GoToWireless => Task::none(),
             Message::DescriptionEdit(action) => self.on_description_edit(action),
             Message::CopyError(err) => self.on_copy_error(err),
             Message::HideCopyConfirmation => self.on_hide_copy_confirmation(),
@@ -240,6 +243,7 @@ impl List {
                 None,
                 style::Text::Default,
             ),
+            LoadingState::Ready if selected_device.adb_id.is_empty() => no_device_view(),
             LoadingState::Ready => self.ready_view(settings, selected_device),
             LoadingState::FailedToUpdate => waiting_view(
                 "Failed to download update",
@@ -374,7 +378,7 @@ impl List {
         if !self.selected_packages.is_empty() {
             export_selection = export_selection
                 .on_press(Message::ExportSelection)
-                .style(style::Button::Primary);
+                .style(style::Button::Secondary);
         }
         // lock
         let export_selection = export_selection;
@@ -424,7 +428,7 @@ impl List {
                             Space::new().width(Length::Fill).height(Length::Shrink),
                             button(text("Dismiss"))
                                 .on_press(Message::DismissFallbackNotifications)
-                                .style(style::Button::Primary)
+                                .style(style::Button::Secondary)
                                 .padding([4, 10]),
                         ]
                     ]
@@ -514,7 +518,7 @@ impl List {
         if let Some(err) = &self.error_modal {
             error_view(err, content, self.copy_confirmation).into()
         } else {
-            container(content).height(Length::Fill).padding(10).into()
+            container(content).height(Length::Fill).padding(14).into()
         }
     }
 
@@ -596,7 +600,7 @@ impl List {
         let modal_btn_row = row![
             button(text("Cancel")).on_press(Message::ModalHide),
             Space::new().width(Length::Fill),
-            button(text("Apply")).on_press(Message::ModalValidate),
+            button_primary(text("Apply")).on_press(Message::ModalValidate),
         ]
         .padding(iced::Padding {
             top: 0.0,
@@ -1432,6 +1436,39 @@ fn error_view<'a>(
         .style(style::Container::Frame);
 
     Modal::new(content, ctn).on_blur(Message::ModalHide)
+}
+
+/// Empty state shown when no device is connected.
+fn no_device_view<'a>() -> Element<'a, Message, Theme, Renderer> {
+    let card = container(
+        column![
+            text("No device connected").size(22).font(BOLD),
+            text(
+                "Enable USB debugging in Developer options and plug your phone in,\n\
+                 or connect it over Wi-Fi with Wireless debugging."
+            )
+            .style(style::Text::Commentary)
+            .align_x(alignment::Horizontal::Center),
+            row![
+                button_primary("Connect over Wi-Fi").on_press(Message::GoToWireless),
+                button_secondary("Getting started").on_press(Message::GoToUrl(PathBuf::from(
+                    "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/wiki/Getting-started",
+                ))),
+            ]
+            .spacing(10),
+        ]
+        .spacing(14)
+        .align_x(Alignment::Center),
+    )
+    .padding(32)
+    .style(style::Container::Frame);
+
+    container(card)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .center_x(Length::Fill)
+        .center_y(Length::Fill)
+        .into()
 }
 
 fn waiting_view<'a>(

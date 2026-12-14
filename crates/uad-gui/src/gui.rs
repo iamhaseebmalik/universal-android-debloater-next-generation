@@ -8,7 +8,7 @@ use crate::views::list::{
 };
 use crate::views::settings::{Message as SettingsMessage, Settings as SettingsView};
 use crate::views::wireless::{Message as WirelessMessage, Wireless as WirelessView};
-use crate::widgets::navigation_menu::nav_menu;
+use crate::widgets::navigation_menu::{NavTab, nav_menu};
 use iced::font;
 use iced::widget::column;
 #[cfg(feature = "img")]
@@ -258,6 +258,7 @@ impl UadGui {
                     |_| Message::Nothing,
                 )
             }
+            Message::AppsAction(AppsMessage::GoToWireless) => self.update(Message::WirelessPressed),
             Message::AppsAction(msg) => self
                 .apps_view
                 .update(
@@ -442,6 +443,12 @@ impl UadGui {
             self.selected_device.clone(),
             &self.apps_view,
             &self.update_state.self_update,
+            match self.view {
+                View::List => NavTab::Apps,
+                View::Wireless => NavTab::Wireless,
+                View::About => NavTab::About,
+                View::Settings => NavTab::Settings,
+            },
         );
 
         let selected_device = self.selected_device.clone().unwrap_or_default();

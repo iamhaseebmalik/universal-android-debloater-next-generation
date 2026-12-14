@@ -1,7 +1,8 @@
-use crate::helpers::button_primary;
+use crate::helpers::button_secondary;
 use crate::theme::Theme;
 pub use crate::views::about::Message as AboutMessage;
 pub use crate::views::list::{List as AppsView, LoadingState as ListLoadingState};
+use crate::widgets::BOLD;
 use crate::{gui::Message, style, widgets::text};
 use iced::widget::{Space, button, container, pick_list, row, tooltip};
 use iced::{Alignment, Element, Font, Length, Renderer, alignment, font};
@@ -13,141 +14,174 @@ pub const ICONS: Font = Font {
     ..Font::DEFAULT
 };
 
+/// Which screen is shown, so its tab can be highlighted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NavTab {
+    Apps,
+    Wireless,
+    About,
+    Settings,
+}
+
+fn with_tooltip<'a>(
+    content: impl Into<Element<'a, Message, Theme, Renderer>>,
+    tip: &'a str,
+) -> Element<'a, Message, Theme, Renderer> {
+    tooltip(content, text(tip).size(13), tooltip::Position::Bottom)
+        .style(style::Container::Tooltip)
+        .padding(6)
+        .gap(6)
+        .into()
+}
+
+fn icon_button(glyph: &str) -> button::Button<'_, Message, Theme> {
+    button_secondary(
+        text(glyph)
+            .font(ICONS)
+            .width(18)
+            .align_x(alignment::Horizontal::Center),
+    )
+    .padding([7, 10])
+}
+
+fn tab<'a>(
+    label: impl Into<Element<'a, Message, Theme, Renderer>>,
+    msg: Message,
+    active: bool,
+) -> button::Button<'a, Message, Theme> {
+    button(label)
+        .padding([6, 14])
+        .on_press(msg)
+        .style(if active {
+            style::Button::NavActive
+        } else {
+            style::Button::NavInactive
+        })
+}
+
 #[allow(
     clippy::too_many_lines,
-    reason = "Navigation layout composes many widgets inline"
+    reason = "Header layout composes many widgets inline"
 )]
 pub fn nav_menu<'a>(
     device_list: &'a [Phone],
     selected_device: Option<Phone>,
     apps_view: &AppsView,
     self_update_state: &SelfUpdateState,
+    active: NavTab,
 ) -> Element<'a, Message, Theme, Renderer> {
-    let apps_refresh_btn = button_primary(
-        text("\u{E900}")
-            .font(ICONS)
-            .width(22)
-            .align_x(alignment::Horizontal::Center),
-    )
-    .on_press(Message::RefreshButtonPressed);
+    let brand = row![
+        text("UAD").size(20).font(BOLD).style(style::Text::Accent),
+        text("NG").size(20).font(BOLD),
+    ]
+    .spacing(2)
+    .align_y(Alignment::Center);
 
-    let apps_refresh_tooltip = tooltip(
-        apps_refresh_btn,
+    let refresh_btn = with_tooltip(
+        icon_button("\u{E900}").on_press(Message::RefreshButtonPressed),
         "Refresh apps (Ctrl+Shift+5)",
-        tooltip::Position::Bottom,
-    )
-    .style(style::Container::Tooltip)
-    .gap(4);
+    );
 
-    let reboot_btn = button_primary("Reboot").on_press(Message::RebootButtonPressed);
-
-    let reboot_btn = tooltip(
-        reboot_btn,
+    let reboot_btn = with_tooltip(
+        button_secondary("Reboot")
+            .padding([6, 12])
+            .on_press(Message::RebootButtonPressed),
         "Reboot device (Ctrl+Shift+R)",
-        tooltip::Position::Bottom,
-    )
-    .style(style::Container::Tooltip)
-    .gap(4);
+    );
 
-    let uad_version_text = if let Some(r) = &self_update_state.latest_release {
-        match self_update_state.status {
-            SelfUpdateStatus::Failed => text(format!("Failed to update to {}", r.tag_name)),
-            SelfUpdateStatus::Checking => text(SelfUpdateStatus::Checking.to_string()),
-            SelfUpdateStatus::Done => text(format!(
-                "Update available: {} -> {}",
-                env!("CARGO_PKG_VERSION"),
-                r.tag_name
-            )),
-            SelfUpdateStatus::Updating => text("Updating please wait..."),
-        }
-    } else {
-        text(format!("v{}", env!("CARGO_PKG_VERSION")))
+    let device_picker: Element<'a, Message, Theme, Renderer> = match selected_device {
+        Some(phone) => pick_list(device_list, Some(phone), Message::DeviceSelected)
+            .padding([6, 10])
+            .width(Length::Shrink)
+            .into(),
+        None => text(match apps_view.loading_state {
+            ListLoadingState::FindingPhones => "Finding connected devices...",
+            _ => "No devices/emulators found",
+        })
+        .style(style::Text::Commentary)
+        .into(),
     };
 
-    let update_btn = if self_update_state.latest_release.is_some() {
-        button("Update")
-            .on_press(Message::AboutAction(AboutMessage::DoSelfUpdate))
-            .padding([5, 10])
-            .style(style::Button::SelfUpdate)
-    } else {
-        button("").height(0).width(0).style(style::Button::Hidden)
-    };
+    let version: Element<'a, Message, Theme, Renderer> =
+        if let Some(r) = &self_update_state.latest_release {
+            let label = match self_update_state.status {
+                SelfUpdateStatus::Failed => format!("Failed to update to {}", r.tag_name),
+                SelfUpdateStatus::Checking => SelfUpdateStatus::Checking.to_string(),
+                SelfUpdateStatus::Done => format!(
+                    "Update available: {} → {}",
+                    env!("CARGO_PKG_VERSION"),
+                    r.tag_name
+                ),
+                SelfUpdateStatus::Updating => "Updating, please wait...".to_string(),
+            };
+            row![
+                text(label).size(13).style(style::Text::Commentary),
+                button(text("Update").size(14).font(BOLD))
+                    .on_press(Message::AboutAction(AboutMessage::DoSelfUpdate))
+                    .padding([5, 12])
+                    .style(style::Button::SelfUpdate),
+            ]
+            .spacing(8)
+            .align_y(Alignment::Center)
+            .into()
+        } else {
+            text(format!("v{}", env!("CARGO_PKG_VERSION")))
+                .size(13)
+                .style(style::Text::Commentary)
+                .into()
+        };
 
-    let apps_btn = button_primary("Apps").on_press(Message::AppsPress);
+    let tabs = row![
+        with_tooltip(
+            tab("Apps", Message::AppsPress, active == NavTab::Apps),
+            "Ctrl+Shift+A"
+        ),
+        with_tooltip(
+            tab(
+                "Wireless",
+                Message::WirelessPressed,
+                active == NavTab::Wireless
+            ),
+            "Connect over Wi-Fi (Ctrl+Shift+W)",
+        ),
+        with_tooltip(
+            tab("About", Message::AboutPressed, active == NavTab::About),
+            "Ctrl+Shift+I"
+        ),
+        with_tooltip(
+            tab(
+                text("\u{E994}")
+                    .font(ICONS)
+                    .width(18)
+                    .align_x(alignment::Horizontal::Center),
+                Message::SettingsPressed,
+                active == NavTab::Settings,
+            )
+            .padding([7, 10]),
+            "Settings (Ctrl+Shift+S)",
+        ),
+    ]
+    .spacing(4)
+    .align_y(Alignment::Center);
 
-    let apps_btn = tooltip(apps_btn, "(Ctrl+Shift+A)", tooltip::Position::Bottom)
-        .style(style::Container::Tooltip)
-        .gap(4);
+    let bar = row![
+        brand,
+        Space::new().width(12),
+        device_picker,
+        refresh_btn,
+        reboot_btn,
+        Space::new().width(Length::Fill),
+        version,
+        Space::new().width(8),
+        tabs,
+    ]
+    .width(Length::Fill)
+    .align_y(Alignment::Center)
+    .spacing(8);
 
-    let wireless_btn = button_primary("Wireless").on_press(Message::WirelessPressed);
-
-    let wireless_btn = tooltip(
-        wireless_btn,
-        "Connect over Wi-Fi (Ctrl+Shift+W)",
-        tooltip::Position::Bottom,
-    )
-    .style(style::Container::Tooltip)
-    .gap(4);
-
-    let about_btn = button_primary("About").on_press(Message::AboutPressed);
-
-    let about_btn = tooltip(about_btn, "(Ctrl+Shift+I)", tooltip::Position::Bottom)
-        .style(style::Container::Tooltip)
-        .gap(4);
-
-    let settings_btn = button_primary(
-        text("\u{E994}")
-            .font(ICONS)
-            .width(22)
-            .align_x(alignment::Horizontal::Center),
-    )
-    .on_press(Message::SettingsPressed);
-
-    let settings_btn = tooltip(settings_btn, "(Ctrl+Shift+S)", tooltip::Position::Bottom)
-        .style(style::Container::Tooltip)
-        .gap(4);
-
-    let device_list_text = match apps_view.loading_state {
-        ListLoadingState::FindingPhones => text("Finding connected devices..."),
-        _ => text("No devices/emulators found"),
-    };
-
-    let row = match selected_device {
-        Some(phone) => row![
-            reboot_btn,
-            apps_refresh_tooltip,
-            pick_list(device_list, Some(phone), Message::DeviceSelected,),
-            Space::new().width(Length::Fill).height(Length::Shrink),
-            uad_version_text,
-            update_btn,
-            apps_btn,
-            wireless_btn,
-            about_btn,
-            settings_btn,
-        ]
+    container(bar)
         .width(Length::Fill)
-        .align_y(Alignment::Center)
-        .spacing(10),
-        None => row![
-            reboot_btn,
-            apps_refresh_tooltip,
-            device_list_text,
-            Space::new().width(Length::Fill).height(Length::Shrink),
-            uad_version_text,
-            update_btn,
-            apps_btn,
-            wireless_btn,
-            about_btn,
-            settings_btn,
-        ]
-        .width(Length::Fill)
-        .align_y(Alignment::Center)
-        .spacing(10),
-    };
-
-    container(row)
-        .width(Length::Fill)
-        .padding(10)
-        .style(style::Container::Frame)
+        .padding([10, 16])
+        .style(style::Container::Header)
         .into()
 }

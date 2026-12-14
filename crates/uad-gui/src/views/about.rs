@@ -1,6 +1,10 @@
-use crate::helpers::button_primary;
+use crate::helpers::{button_primary, button_secondary};
 use crate::theme::Theme;
-use crate::{gui::UpdateState, style, widgets::text};
+use crate::{
+    gui::UpdateState,
+    style,
+    widgets::{BOLD, text},
+};
 use iced::widget::{Space, column, container, row};
 use iced::{Alignment, Element, Length, Renderer};
 use log::error;
@@ -38,10 +42,19 @@ impl About {
         clippy::unused_self,
         reason = "Trait-like shape required by GUI architecture"
     )]
+    #[allow(clippy::too_many_lines, reason = "Single-screen layout")]
     pub fn view(&self, update_state: &UpdateState) -> Element<'_, Message, Theme, Renderer> {
-        let about_text = text(format!(
-            "{FULL_NAME} ({NAME}) is a free and open-source community project \naiming at simplifying the removal of pre-installed apps on any Android device."
-        ));
+        let about_text = column![
+            text(FULL_NAME)
+                .size(24)
+                .font(BOLD)
+                .style(style::Text::Accent),
+            text(format!(
+                "{NAME} is a free and open-source community project \naiming at simplifying the removal of pre-installed apps on any Android device."
+            ))
+            .style(style::Text::Commentary),
+        ]
+        .spacing(8);
 
         let descr_container = container(about_text)
             .width(Length::Fill)
@@ -137,19 +150,19 @@ impl About {
             .style(style::Container::Frame);
 
         let website_btn =
-            button_primary("GitHub page").on_press(Message::UrlPressed(PathBuf::from(
+            button_secondary("GitHub page").on_press(Message::UrlPressed(PathBuf::from(
                 "https://github.com/Universal-Debloater-Alliance/universal-android-debloater",
             )));
 
-        let issue_btn = button_primary("Have an issue?")
+        let issue_btn = button_secondary("Have an issue?")
             .on_press(Message::UrlPressed(PathBuf::from(
             "https://github.com/Universal-Debloater-Alliance/universal-android-debloater/issues",
         )));
 
-        let log_btn = button_primary("Locate the logfiles")
+        let log_btn = button_secondary("Locate the logfiles")
             .on_press(Message::UrlPressed(CACHE_DIR.to_path_buf()));
 
-        let wiki_btn = button_primary("Wiki").on_press(Message::UrlPressed(PathBuf::from(
+        let wiki_btn = button_secondary("Wiki").on_press(Message::UrlPressed(PathBuf::from(
             "https://github.com/Universal-Debloater-Alliance/universal-android-debloater/wiki",
         )));
 

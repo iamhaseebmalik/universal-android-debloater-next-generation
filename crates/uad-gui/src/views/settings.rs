@@ -1,4 +1,4 @@
-use crate::helpers::{button_primary, open_folder};
+use crate::helpers::{button_primary, button_secondary, open_folder};
 use crate::theme::Theme;
 use crate::theme::string_to_theme;
 use crate::{
@@ -7,7 +7,7 @@ use crate::{
     widgets::modal::Modal,
     widgets::navigation_menu::ICONS,
     widgets::package_row::PackageRow,
-    widgets::text,
+    widgets::{heading, text},
 };
 use chrono;
 use iced::widget::{Space, button, checkbox, column, container, pick_list, radio, row, scrollable};
@@ -361,13 +361,13 @@ impl Settings {
 
     fn build_no_device_content(&self) -> Element<'_, Message, Theme, Renderer> {
         column![
-            text("Theme").size(26),
+            heading("Theme"),
             self.theme_container(),
-            text("General").size(26),
+            heading("General"),
             self.general_container(),
-            text("Current device").size(26),
+            heading("Current device"),
             Self::no_device_container(),
-            text("Backup / Restore").size(26),
+            heading("Backup / Restore"),
             Self::no_device_container(),
         ]
         .width(Length::Fill)
@@ -381,14 +381,14 @@ impl Settings {
         apps_view: &AppsView,
     ) -> Element<'_, Message, Theme, Renderer> {
         column![
-            text("Theme").size(26),
+            heading("Theme"),
             self.theme_container(),
-            text("General").size(26),
+            heading("General"),
             self.general_container(),
-            text("Current device").size(26),
+            heading("Current device"),
             Self::warning_container(phone),
             self.device_specific_container(phone),
-            text("Backup / Restore").size(26),
+            heading("Backup / Restore"),
             self.backup_restore_container(phone, apps_view),
         ]
         .width(Length::Fill)
@@ -436,7 +436,7 @@ impl Settings {
         let choose_backup_btn = button(text("\u{E930}").font(ICONS))
             .padding([5, 10])
             .on_press(Message::ChooseBackUpFolder)
-            .style(style::Button::Primary);
+            .style(style::Button::Secondary);
 
         let choose_backup_row = row![
             choose_backup_btn,
@@ -576,8 +576,7 @@ impl Settings {
 
         let restore_btn = |enabled| {
             if enabled {
-                button(text("Restore").align_x(alignment::Horizontal::Center))
-                    .padding([5, 10])
+                button_primary(text("Restore").align_x(alignment::Horizontal::Center))
                     .on_press(Message::RestoreDevice)
                     .width(77)
             } else {
@@ -592,14 +591,14 @@ impl Settings {
         };
 
         let locate_backup_btn = if self.device.backup.backups.is_empty() {
-            button_primary("Open backup directory")
+            button_secondary("Open backup directory")
         } else {
-            button_primary("Open backup directory").on_press(Message::UrlPressed(
+            button_secondary("Open backup directory").on_press(Message::UrlPressed(
                 self.general.backup_folder.join(phone.adb_id.clone()),
             ))
         };
 
-        let export_btn = button_primary("Export").on_press(Message::ExportPackages);
+        let export_btn = button_secondary("Export").on_press(Message::ExportPackages);
 
         let backup_row = row![
             backup_btn,

@@ -7,9 +7,12 @@
 //!
 //! Plus a plain "connect to IP:PORT" and the list of remembered addresses.
 
-use crate::helpers::button_primary;
+use crate::helpers::{button_primary, button_secondary};
 use crate::theme::Theme;
-use crate::{style, widgets::text};
+use crate::{
+    style,
+    widgets::{heading, subheading, text},
+};
 use iced::widget::{Space, column, container, qr_code, row, scrollable, text_input};
 use iced::{Alignment, Element, Length, Renderer, Task};
 use log::{error, info};
@@ -239,17 +242,17 @@ impl Wireless {
         };
 
         let content = column![
-            text("Wireless debugging").size(26),
+            heading("Wireless debugging"),
             status,
-            text("Pair with QR code (Android 11+)").size(20),
+            subheading("Pair with QR code (Android 11+)"),
             self.qr_container(),
-            text("Pair with pairing code (Android 11+)").size(20),
+            subheading("Pair with pairing code (Android 11+)"),
             self.pair_container(),
-            text("Switch USB device to Wi-Fi (any Android version)").size(20),
+            subheading("Switch USB device to Wi-Fi (any Android version)"),
             self.tcpip_container(phone),
-            text("Connect to IP address").size(20),
+            subheading("Connect to IP address"),
             self.connect_container(),
-            text("Remembered devices").size(20),
+            subheading("Remembered devices"),
             self.saved_container(),
         ]
         .width(Length::Fill)
@@ -286,7 +289,7 @@ impl Wireless {
                          Pair device with QR code, then scan this code.\n\
                          The phone and this computer must be on the same network."
                     ),
-                    button_primary("Cancel").on_press(Message::CancelQr),
+                    button_secondary("Cancel").on_press(Message::CancelQr),
                 ]
                 .spacing(10),
             ]
@@ -394,12 +397,14 @@ impl Wireless {
                 row![
                     text(addr.as_str()),
                     Space::new().width(Length::Fill),
-                    button_primary("Connect")
+                    button_secondary("Connect")
                         .on_press_maybe((!self.busy).then(|| Message::ConnectSaved(addr.clone()))),
-                    button_primary("Disconnect").on_press_maybe(
+                    button_secondary("Disconnect").on_press_maybe(
                         (!self.busy).then(|| Message::DisconnectSaved(addr.clone()))
                     ),
-                    button_primary("Forget").on_press(Message::ForgetSaved(addr.clone())),
+                    button_secondary("Forget")
+                        .style(style::Button::UninstallPackage)
+                        .on_press(Message::ForgetSaved(addr.clone())),
                 ]
                 .spacing(10)
                 .align_y(Alignment::Center),

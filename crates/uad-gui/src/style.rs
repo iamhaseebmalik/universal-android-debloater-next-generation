@@ -4,21 +4,64 @@
     clippy::wildcard_imports,
     reason = "Iced style modules use PascalCase and &Theme; wildcard for local convenience"
 )]
+//! Visual design of the GUI.
+//!
+//! Design tokens (see [`crate::theme::ColorPalette`]):
+//! - `base.background` window, `base.foreground` cards/header,
+//!   `base.elevated` inputs/menus/neutral buttons, `base.border` hairlines
+//! - `bright.primary` accent, `bright.secondary` success,
+//!   `bright.error` danger, `bright.surface` text, `normal.surface` muted text
+//!
+//! Shape: 8px radius for controls, 10px for cards, 1px hairline borders.
+
 use crate::theme::{ColorPalette, Theme};
 use iced::widget::{
     button, checkbox, container, overlay, pick_list, qr_code, radio, scrollable, text, text_editor,
     text_input,
 };
-use iced::{Background, Border, Color, Shadow};
+use iced::{Background, Border, Color, Shadow, Vector};
+
+/// Corner radius of buttons, inputs and menus
+pub const RADIUS: f32 = 8.0;
+/// Corner radius of cards and panels
+pub const CARD_RADIUS: f32 = 10.0;
+
+/// Linear blend from `a` to `b` (`t` = 0 → `a`, `t` = 1 → `b`)
+fn mix(a: Color, b: Color, t: f32) -> Color {
+    Color {
+        r: a.r + (b.r - a.r) * t,
+        g: a.g + (b.g - a.g) * t,
+        b: a.b + (b.b - a.b) * t,
+        a: a.a + (b.a - a.a) * t,
+    }
+}
+
+fn border(color: Color, width: f32, radius: f32) -> Border {
+    Border {
+        color,
+        width,
+        radius: radius.into(),
+    }
+}
+
+fn soft_shadow(p: &ColorPalette, strength: f32) -> Shadow {
+    // Shadows are barely visible on dark backgrounds; that's intended.
+    let _ = p;
+    Shadow {
+        color: Color::from_rgba(0.0, 0.0, 0.0, strength),
+        offset: Vector::new(0.0, 2.0),
+        blur_radius: 8.0,
+    }
+}
 
 // Implement theming catalogs for our custom `Theme` so generic widgets
-// like `Button<'_, Message, Theme, Renderer>` compile under iced 0.13.
+// like `Button<'_, Message, Theme, Renderer>` compile.
 
 impl button::Catalog for Theme {
     type Class<'a> = button::StyleFn<'a, Theme>;
 
     fn default<'a>() -> <Self as button::Catalog>::Class<'a> {
-        Box::new(|t: &Theme, s: button::Status| Button::Primary(t, s))
+        Box::new(|t: &Theme, s: button::Status| Button::Secondary(t, s))
     }
 
     fn style(
@@ -86,8 +129,6 @@ impl text::Catalog for Theme {
     }
 }
 
-// Additional catalogs required by Iced 0.13 generic theming
-
 impl qr_code::Catalog for Theme {
     type Class<'a> = qr_code::StyleFn<'a, Theme>;
 
@@ -110,50 +151,22 @@ impl text_input::Catalog for Theme {
     fn default<'a>() -> <Self as text_input::Catalog>::Class<'a> {
         Box::new(|t: &Theme, s: text_input::Status| {
             let p = t.palette();
-
-            let active = text_input::Style {
-                background: Background::Color(p.base.foreground),
-                border: Border {
-                    color: p.base.foreground,
-                    width: 0.0,
-                    radius: 5.0.into(),
-                },
-                icon: p.normal.primary.scale_alpha(0.5),
-                placeholder: p.normal.surface,
-                value: p.bright.primary,
-                selection: p.normal.primary,
+            let border_color = match s {
+                text_input::Status::Focused { .. } => p.bright.primary,
+                text_input::Status::Hovered => mix(p.base.border, p.bright.primary, 0.45),
+                text_input::Status::Active | text_input::Status::Disabled => p.base.border,
             };
-
-            let focused = text_input::Style {
-                background: Background::Color(p.base.foreground),
-                border: Border {
-                    color: p.normal.primary.scale_alpha(0.5),
-                    width: 1.0,
-                    radius: 2.0.into(),
-                },
-                icon: p.normal.primary.scale_alpha(0.5),
+            text_input::Style {
+                background: Background::Color(if matches!(s, text_input::Status::Disabled) {
+                    p.base.foreground
+                } else {
+                    p.base.elevated
+                }),
+                border: border(border_color, 1.0, RADIUS),
+                icon: p.normal.surface,
                 placeholder: p.normal.surface,
-                value: p.bright.primary,
-                selection: p.normal.primary,
-            };
-
-            let disabled = text_input::Style {
-                background: Background::Color(p.base.background),
-                border: Border {
-                    color: p.base.foreground.scale_alpha(0.5),
-                    width: 1.0,
-                    radius: 2.0.into(),
-                },
-                icon: p.base.foreground.scale_alpha(0.5),
-                placeholder: p.normal.surface,
-                value: p.bright.primary,
-                selection: p.normal.primary,
-            };
-
-            match s {
-                text_input::Status::Active => active,
-                text_input::Status::Focused { .. } | text_input::Status::Hovered => focused,
-                text_input::Status::Disabled => disabled,
+                value: p.bright.surface,
+                selection: p.bright.primary.scale_alpha(0.35),
             }
         })
     }
@@ -173,20 +186,19 @@ impl pick_list::Catalog for Theme {
     fn default<'a>() -> <Self as pick_list::Catalog>::Class<'a> {
         Box::new(|t: &Theme, s: pick_list::Status| {
             let p = t.palette();
-            let border_color = match s {
-                pick_list::Status::Hovered => p.normal.primary,
-                _ => p.normal.primary.scale_alpha(0.5),
+            let (border_color, handle) = match s {
+                pick_list::Status::Opened { .. } => (p.bright.primary, p.bright.primary),
+                pick_list::Status::Hovered => {
+                    (mix(p.base.border, p.bright.primary, 0.45), p.bright.surface)
+                }
+                pick_list::Status::Active => (p.base.border, p.normal.surface),
             };
             pick_list::Style {
                 text_color: p.bright.surface,
-                placeholder_color: p.bright.surface,
-                handle_color: p.bright.surface,
-                background: Background::Color(p.base.background),
-                border: Border {
-                    color: border_color,
-                    width: 1.0,
-                    radius: 2.0.into(),
-                },
+                placeholder_color: p.normal.surface,
+                handle_color: handle,
+                background: Background::Color(p.base.elevated),
+                border: border(border_color, 1.0, RADIUS),
             }
         })
     }
@@ -208,15 +220,11 @@ impl overlay::menu::Catalog for Theme {
             let p = t.palette();
             overlay::menu::Style {
                 text_color: p.bright.surface,
-                background: p.base.background.into(),
-                border: Border {
-                    color: p.base.background,
-                    width: 1.0,
-                    radius: 2.0.into(),
-                },
+                background: p.base.elevated.into(),
+                border: border(p.base.border, 1.0, RADIUS),
                 selected_text_color: p.bright.surface,
-                selected_background: p.normal.primary.into(),
-                shadow: Shadow::default(),
+                selected_background: p.bright.primary.scale_alpha(0.28).into(),
+                shadow: soft_shadow(&p, 0.25),
             }
         })
     }
@@ -232,20 +240,20 @@ impl radio::Catalog for Theme {
     fn default<'a>() -> <Self as radio::Catalog>::Class<'a> {
         Box::new(|t: &Theme, s: radio::Status| {
             let p = t.palette();
-            let active = radio::Style {
-                background: Color::TRANSPARENT.into(),
-                dot_color: p.bright.primary,
-                border_width: 1.0,
-                border_color: p.bright.primary,
-                text_color: None,
+            let (selected, hovered) = match s {
+                radio::Status::Active { is_selected } => (is_selected, false),
+                radio::Status::Hovered { is_selected } => (is_selected, true),
             };
-
-            match s {
-                radio::Status::Active { .. } => active,
-                radio::Status::Hovered { .. } => radio::Style {
-                    border_width: 2.0,
-                    ..active
+            radio::Style {
+                background: p.base.elevated.into(),
+                dot_color: p.bright.primary,
+                border_width: if selected { 2.0 } else { 1.0 },
+                border_color: if selected || hovered {
+                    p.bright.primary
+                } else {
+                    p.base.border
                 },
+                text_color: None,
             }
         })
     }
@@ -267,17 +275,10 @@ impl text_editor::Catalog for Theme {
             let p = t.palette();
             text_editor::Style {
                 background: Background::Color(p.base.foreground),
-                border: Border {
-                    color: Color::TRANSPARENT,
-                    width: 0.0,
-                    radius: 0.0.into(),
-                },
+                border: border(Color::TRANSPARENT, 0.0, 0.0),
                 placeholder: p.normal.surface,
                 value: p.bright.surface,
-                selection: Color {
-                    a: 0.3,
-                    ..p.normal.primary
-                },
+                selection: p.bright.primary.scale_alpha(0.35),
             }
         })
     }
@@ -299,8 +300,8 @@ impl iced::widget::rule::Catalog for Theme {
         Box::new(|t: &Theme| {
             let p = t.palette();
             iced::widget::rule::Style {
-                color: p.bright.surface,
-                radius: 2.0.into(),
+                color: p.base.border,
+                radius: 1.0.into(),
                 fill_mode: iced::widget::rule::FillMode::Full,
                 snap: true,
             }
@@ -324,33 +325,44 @@ pub mod Container {
         container::Style::default()
     }
 
+    /// Card: raised panel with a hairline border
     #[must_use]
     pub fn Frame(theme: &Theme) -> container::Style {
         let p = theme.palette();
         container::Style {
             background: Some(Background::Color(p.base.foreground)),
             text_color: Some(p.bright.surface),
-            border: Border {
-                color: Color::TRANSPARENT,
-                width: 0.0,
-                radius: 5.0.into(),
-            },
-            shadow: Shadow::default(),
+            border: border(p.base.border, 1.0, CARD_RADIUS),
+            shadow: soft_shadow(&p, 0.06),
             snap: true,
         }
     }
 
+    /// Top navigation bar
     #[must_use]
-    pub fn BorderedFrame(theme: &Theme) -> container::Style {
+    pub fn Header(theme: &Theme) -> container::Style {
         let p = theme.palette();
         container::Style {
             background: Some(Background::Color(p.base.foreground)),
             text_color: Some(p.bright.surface),
-            border: Border {
-                color: p.normal.error,
-                width: 1.0,
-                radius: 5.0.into(),
-            },
+            border: border(p.base.border, 1.0, 0.0),
+            shadow: soft_shadow(&p, 0.12),
+            snap: true,
+        }
+    }
+
+    /// Warning/notice card, tinted with the danger color
+    #[must_use]
+    pub fn BorderedFrame(theme: &Theme) -> container::Style {
+        let p = theme.palette();
+        container::Style {
+            background: Some(Background::Color(mix(
+                p.base.foreground,
+                p.bright.error,
+                0.07,
+            ))),
+            text_color: Some(p.bright.surface),
+            border: border(p.bright.error.scale_alpha(0.45), 1.0, CARD_RADIUS),
             shadow: Shadow::default(),
             snap: true,
         }
@@ -361,14 +373,10 @@ pub mod Container {
     pub fn Tooltip(theme: &Theme) -> container::Style {
         let p = theme.palette();
         container::Style {
-            background: Some(Background::Color(p.base.foreground)),
+            background: Some(Background::Color(p.base.elevated)),
             text_color: Some(p.bright.surface),
-            border: Border {
-                color: p.normal.primary,
-                width: 1.0,
-                radius: 8.0.into(),
-            },
-            shadow: Shadow::default(),
+            border: border(p.base.border, 1.0, 6.0),
+            shadow: soft_shadow(&p, 0.3),
             snap: true,
         }
     }
@@ -379,11 +387,7 @@ pub mod Container {
         container::Style {
             background: Some(Background::Color(p.base.background)),
             text_color: Some(p.bright.surface),
-            border: Border {
-                color: Color::TRANSPARENT,
-                width: 0.0,
-                radius: 5.0.into(),
-            },
+            border: border(Color::TRANSPARENT, 0.0, 0.0),
             shadow: Shadow::default(),
             snap: true,
         }
@@ -393,65 +397,138 @@ pub mod Container {
 pub mod Button {
     use super::*;
 
-    #[allow(
-        dead_code,
-        reason = "Helper used by multiple styles; may be inlined by compiler"
-    )]
-    fn base(border_color: Color) -> button::Style {
+    fn style(bg: Color, text_color: Color, border_color: Color) -> button::Style {
         button::Style {
-            background: None,
-            text_color: Color::WHITE,
-            border: Border {
-                color: border_color,
-                width: 1.0,
-                radius: 2.0.into(),
-            },
+            background: Some(Background::Color(bg)),
+            text_color,
+            border: border(border_color, 1.0, RADIUS),
             shadow: Shadow::default(),
             snap: true,
         }
     }
 
+    fn disabled(p: &ColorPalette) -> button::Style {
+        style(
+            p.base.elevated,
+            p.normal.surface.scale_alpha(0.7),
+            p.base.border,
+        )
+    }
+
+    /// Filled accent: the main action of a screen
     #[must_use]
     pub fn Primary(theme: &Theme, status: button::Status) -> button::Style {
         let p = theme.palette();
-        let mut style = style_active_hover_disabled(p.bright.primary, p.bright.primary, status);
-        if matches!(status, button::Status::Active | button::Status::Pressed) {
-            style.background = Some(Background::Color(p.base.foreground));
+        let accent = p.normal.primary;
+        match status {
+            button::Status::Active => button::Style {
+                shadow: soft_shadow(&p, 0.15),
+                ..style(accent, Color::WHITE, accent)
+            },
+            button::Status::Hovered => {
+                let c = mix(accent, Color::WHITE, 0.12);
+                button::Style {
+                    shadow: soft_shadow(&p, 0.25),
+                    ..style(c, Color::WHITE, c)
+                }
+            }
+            button::Status::Pressed => {
+                let c = mix(accent, Color::BLACK, 0.12);
+                style(c, Color::WHITE, c)
+            }
+            button::Status::Disabled => disabled(&p),
         }
-        style
     }
 
-    #[allow(
-        dead_code,
-        reason = "Alias kept for semantic clarity in some call-sites"
-    )]
+    /// Neutral outlined button: everything that isn't the main action
+    #[must_use]
+    pub fn Secondary(theme: &Theme, status: button::Status) -> button::Style {
+        let p = theme.palette();
+        match status {
+            button::Status::Active => style(p.base.elevated, p.bright.surface, p.base.border),
+            button::Status::Hovered => style(
+                mix(p.base.elevated, p.bright.primary, 0.08),
+                p.bright.surface,
+                mix(p.base.border, p.bright.primary, 0.55),
+            ),
+            button::Status::Pressed => style(
+                mix(p.base.elevated, p.bright.primary, 0.16),
+                p.bright.surface,
+                p.bright.primary,
+            ),
+            button::Status::Disabled => disabled(&p),
+        }
+    }
+
+    /// Navigation tab of the screen currently shown
+    #[must_use]
+    pub fn NavActive(theme: &Theme, status: button::Status) -> button::Style {
+        let p = theme.palette();
+        let a = if matches!(status, button::Status::Hovered) {
+            0.24
+        } else {
+            0.18
+        };
+        style(
+            p.bright.primary.scale_alpha(a),
+            p.bright.primary,
+            p.bright.primary.scale_alpha(0.5),
+        )
+    }
+
+    /// Navigation tab of a screen not currently shown
+    #[must_use]
+    pub fn NavInactive(theme: &Theme, status: button::Status) -> button::Style {
+        let p = theme.palette();
+        match status {
+            button::Status::Hovered | button::Status::Pressed => {
+                style(p.base.elevated, p.bright.surface, p.base.elevated)
+            }
+            button::Status::Active | button::Status::Disabled => {
+                style(Color::TRANSPARENT, p.normal.surface, Color::TRANSPARENT)
+            }
+        }
+    }
+
+    /// Soft tinted pill (used for per-package actions)
+    fn tinted(p: &ColorPalette, c: Color, status: button::Status) -> button::Style {
+        match status {
+            button::Status::Active => style(c.scale_alpha(0.12), c, c.scale_alpha(0.35)),
+            button::Status::Hovered => style(c.scale_alpha(0.22), c, c.scale_alpha(0.7)),
+            button::Status::Pressed => style(c.scale_alpha(0.32), c, c),
+            button::Status::Disabled => style(
+                p.base.elevated,
+                p.normal.surface.scale_alpha(0.6),
+                p.base.border,
+            ),
+        }
+    }
+
+    /// Green call-to-action: app self-update
     #[must_use]
     pub fn SelfUpdate(theme: &Theme, status: button::Status) -> button::Style {
-        Primary(theme, status)
+        let p = theme.palette();
+        let c = p.bright.secondary;
+        match status {
+            button::Status::Hovered => {
+                let h = mix(c, Color::WHITE, 0.12);
+                style(h, Color::BLACK, h)
+            }
+            button::Status::Disabled => disabled(&p),
+            button::Status::Active | button::Status::Pressed => style(c, Color::BLACK, c),
+        }
     }
 
     #[must_use]
     pub fn RestorePackage(theme: &Theme, status: button::Status) -> button::Style {
         let p = theme.palette();
-        let mut style = style_active_hover_disabled(p.bright.secondary, p.bright.secondary, status);
-        if matches!(status, button::Status::Active | button::Status::Pressed) {
-            style.background = Some(Background::Color(p.base.foreground));
-        }
-        if matches!(status, button::Status::Disabled) {
-            style.background = Some(Background::Color(p.normal.primary.scale_alpha(0.05)));
-            style.text_color = p.bright.primary;
-        }
-        style
+        tinted(&p, p.bright.secondary, status)
     }
 
     #[must_use]
     pub fn UninstallPackage(theme: &Theme, status: button::Status) -> button::Style {
         let p = theme.palette();
-        let mut style = style_active_hover_disabled(p.bright.error, p.bright.error, status);
-        if matches!(status, button::Status::Active | button::Status::Pressed) {
-            style.background = Some(Background::Color(p.base.foreground));
-        }
-        style
+        tinted(&p, p.bright.error, status)
     }
 
     #[allow(
@@ -463,49 +540,31 @@ pub mod Button {
         UninstallPackage(theme, status)
     }
 
+    /// A row of the package list
     #[must_use]
     pub fn NormalPackage(theme: &Theme, status: button::Status) -> button::Style {
         let p = theme.palette();
         match status {
-            button::Status::Hovered => button::Style {
-                background: Some(Background::Color(p.normal.primary.scale_alpha(0.25))),
-                text_color: p.bright.surface,
-                border: Border {
-                    color: p.base.background,
-                    width: 0.0,
-                    radius: 5.0.into(),
-                },
-                shadow: Shadow::default(),
-                snap: true,
-            },
-            _ => button::Style {
-                background: Some(Background::Color(p.base.foreground)),
-                text_color: p.bright.surface,
-                border: Border {
-                    color: p.base.background,
-                    width: 0.0,
-                    radius: 5.0.into(),
-                },
-                shadow: Shadow::default(),
-                snap: true,
-            },
+            button::Status::Hovered | button::Status::Pressed => style(
+                mix(p.base.foreground, p.bright.primary, 0.06),
+                p.bright.surface,
+                mix(p.base.border, p.bright.primary, 0.4),
+            ),
+            button::Status::Active | button::Status::Disabled => {
+                style(p.base.foreground, p.bright.surface, p.base.border)
+            }
         }
     }
 
+    /// The package row whose description is shown
     #[must_use]
     pub fn SelectedPackage(theme: &Theme, _status: button::Status) -> button::Style {
         let p = theme.palette();
-        button::Style {
-            background: Some(Background::Color(p.normal.primary.scale_alpha(0.25))),
-            text_color: p.bright.primary,
-            border: Border {
-                color: p.normal.primary,
-                width: 0.0,
-                radius: 5.0.into(),
-            },
-            shadow: Shadow::default(),
-            snap: true,
-        }
+        style(
+            mix(p.base.foreground, p.bright.primary, 0.14),
+            p.bright.surface,
+            p.bright.primary.scale_alpha(0.8),
+        )
     }
 
     #[allow(dead_code, reason = "Used in views where buttons must be invisible")]
@@ -514,55 +573,9 @@ pub mod Button {
         button::Style {
             background: Some(Background::Color(Color::TRANSPARENT)),
             text_color: Color::TRANSPARENT,
-            border: Border {
-                color: Color::TRANSPARENT,
-                width: 0.0,
-                radius: 5.0.into(),
-            },
+            border: border(Color::TRANSPARENT, 0.0, 0.0),
             shadow: Shadow::default(),
             snap: true,
-        }
-    }
-
-    fn style_active_hover_disabled(
-        main: Color,
-        text: Color,
-        status: button::Status,
-    ) -> button::Style {
-        match status {
-            button::Status::Active | button::Status::Pressed => button::Style {
-                background: Some(Background::Color(main)),
-                text_color: text,
-                border: Border {
-                    color: Color { a: 0.5, ..main },
-                    width: 1.0,
-                    radius: 2.0.into(),
-                },
-                shadow: Shadow::default(),
-                snap: true,
-            },
-            button::Status::Hovered => button::Style {
-                background: Some(Background::Color(Color { a: 0.25, ..main })),
-                text_color: text,
-                border: Border {
-                    color: Color { a: 0.5, ..main },
-                    width: 1.0,
-                    radius: 2.0.into(),
-                },
-                shadow: Shadow::default(),
-                snap: true,
-            },
-            button::Status::Disabled => button::Style {
-                background: Some(Background::Color(Color { a: 0.05, ..main })),
-                text_color: Color { a: 0.5, ..text },
-                border: Border {
-                    color: Color { a: 0.5, ..main },
-                    width: 1.0,
-                    radius: 2.0.into(),
-                },
-                shadow: Shadow::default(),
-                snap: true,
-            },
         }
     }
 }
@@ -570,22 +583,13 @@ pub mod Button {
 pub mod Scrollable {
     use super::*;
 
-    #[allow(dead_code, reason = "Kept for future custom rails variations")]
     fn rails(scroller_color: Color) -> (scrollable::Rail, scrollable::Rail) {
         let rail = scrollable::Rail {
             background: Some(Background::Color(Color::TRANSPARENT)),
-            border: Border {
-                color: Color::TRANSPARENT,
-                width: 0.0,
-                radius: 5.0.into(),
-            },
+            border: border(Color::TRANSPARENT, 0.0, 6.0),
             scroller: scrollable::Scroller {
                 background: Background::Color(scroller_color),
-                border: Border {
-                    color: Color::TRANSPARENT,
-                    width: 1.0,
-                    radius: 5.0.into(),
-                },
+                border: border(Color::TRANSPARENT, 0.0, 6.0),
             },
         };
         (rail, rail)
@@ -593,21 +597,24 @@ pub mod Scrollable {
 
     fn autoscroll(p: ColorPalette) -> scrollable::AutoScroll {
         scrollable::AutoScroll {
-            background: Background::Color(p.base.background.scale_alpha(0.05)),
-            border: Border {
-                color: Color::TRANSPARENT,
-                width: 0.0,
-                radius: 5.0.into(),
-            },
+            background: Background::Color(p.base.elevated.scale_alpha(0.9)),
+            border: border(p.base.border, 1.0, RADIUS),
             shadow: Shadow::default(),
             icon: p.bright.surface,
         }
     }
 
-    #[must_use]
-    pub fn Description(theme: &Theme, _status: scrollable::Status) -> scrollable::Style {
+    fn themed(theme: &Theme, status: scrollable::Status) -> scrollable::Style {
         let p = theme.palette();
-        let (v, h) = rails(p.normal.surface);
+        let active = matches!(
+            status,
+            scrollable::Status::Hovered { .. } | scrollable::Status::Dragged { .. }
+        );
+        let (v, h) = rails(if active {
+            p.normal.surface.scale_alpha(0.8)
+        } else {
+            p.base.border
+        });
         scrollable::Style {
             container: container::Style::default(),
             vertical_rail: v,
@@ -618,80 +625,69 @@ pub mod Scrollable {
     }
 
     #[must_use]
-    pub fn Packages(theme: &Theme, _status: scrollable::Status) -> scrollable::Style {
-        let p = theme.palette();
-        let (v, h) = rails(p.base.foreground);
-        scrollable::Style {
-            container: container::Style::default(),
-            vertical_rail: v,
-            horizontal_rail: h,
-            gap: Some(Background::Color(Color::TRANSPARENT)),
-            auto_scroll: autoscroll(p),
-        }
+    pub fn Description(theme: &Theme, status: scrollable::Status) -> scrollable::Style {
+        themed(theme, status)
+    }
+
+    #[must_use]
+    pub fn Packages(theme: &Theme, status: scrollable::Status) -> scrollable::Style {
+        themed(theme, status)
     }
 }
 
 pub mod CheckBox {
     use super::*;
 
-    #[must_use]
-    pub fn PackageEnabled(theme: &Theme, _status: checkbox::Status) -> checkbox::Style {
-        let p = theme.palette();
+    fn themed(p: &ColorPalette, status: checkbox::Status, enabled: bool) -> checkbox::Style {
+        let (checked, hovered) = match status {
+            checkbox::Status::Active { is_checked } | checkbox::Status::Disabled { is_checked } => {
+                (is_checked, false)
+            }
+            checkbox::Status::Hovered { is_checked } => (is_checked, true),
+        };
+        let accent = if enabled {
+            p.normal.primary
+        } else {
+            p.normal.surface.scale_alpha(0.6)
+        };
         checkbox::Style {
-            background: Background::Color(p.base.background),
-            icon_color: p.bright.primary,
-            border: Border {
-                color: p.base.background,
-                width: 1.0,
-                radius: 5.0.into(),
-            },
-            text_color: Some(p.bright.surface),
+            background: Background::Color(if checked { accent } else { p.base.elevated }),
+            icon_color: Color::WHITE,
+            border: border(
+                if checked || (hovered && enabled) {
+                    accent
+                } else {
+                    p.base.border
+                },
+                1.0,
+                5.0,
+            ),
+            text_color: Some(if enabled {
+                p.bright.surface
+            } else {
+                p.normal.surface
+            }),
         }
     }
 
     #[must_use]
-    pub fn PackageDisabled(theme: &Theme, _status: checkbox::Status) -> checkbox::Style {
-        let p = theme.palette();
-        checkbox::Style {
-            background: Background::Color(p.base.background.scale_alpha(0.55)),
-            icon_color: p.bright.primary,
-            border: Border {
-                color: p.normal.primary,
-                width: 1.0,
-                radius: 5.0.into(),
-            },
-            text_color: Some(p.normal.primary),
-        }
+    pub fn PackageEnabled(theme: &Theme, status: checkbox::Status) -> checkbox::Style {
+        themed(&theme.palette(), status, true)
     }
 
     #[must_use]
-    pub fn SettingsEnabled(theme: &Theme, _status: checkbox::Status) -> checkbox::Style {
-        let p = theme.palette();
-        checkbox::Style {
-            background: Background::Color(p.base.background),
-            icon_color: p.bright.primary,
-            border: Border {
-                color: p.bright.primary,
-                width: 1.0,
-                radius: 5.0.into(),
-            },
-            text_color: Some(p.bright.surface),
-        }
+    pub fn PackageDisabled(theme: &Theme, status: checkbox::Status) -> checkbox::Style {
+        themed(&theme.palette(), status, false)
     }
 
     #[must_use]
-    pub fn SettingsDisabled(theme: &Theme, _status: checkbox::Status) -> checkbox::Style {
-        let p = theme.palette();
-        checkbox::Style {
-            background: Background::Color(p.base.foreground),
-            icon_color: p.bright.primary,
-            border: Border {
-                color: p.normal.primary,
-                width: 1.0,
-                radius: 5.0.into(),
-            },
-            text_color: Some(p.bright.surface),
-        }
+    pub fn SettingsEnabled(theme: &Theme, status: checkbox::Status) -> checkbox::Style {
+        themed(&theme.palette(), status, true)
+    }
+
+    #[must_use]
+    pub fn SettingsDisabled(theme: &Theme, status: checkbox::Status) -> checkbox::Style {
+        themed(&theme.palette(), status, false)
     }
 }
 
@@ -728,6 +724,15 @@ pub mod Text {
         }
     }
 
+    /// Accent-colored text (brand, highlights)
+    #[must_use]
+    pub fn Accent(theme: &Theme) -> text::Style {
+        let p = theme.palette();
+        text::Style {
+            color: Some(p.bright.primary),
+        }
+    }
+
     #[allow(
         dead_code,
         reason = "Convenience factory used by dynamic text coloring"
@@ -744,16 +749,58 @@ mod tests {
 
     #[test]
     fn test_palette() {
-        let palette = Theme::Dark.palette();
+        for theme in Theme::ALL {
+            let palette = theme.palette();
+            assert_ne!(palette.base.background, palette.base.foreground);
+            assert_ne!(palette.base.foreground, palette.base.border);
+            assert_ne!(palette.bright.primary, palette.bright.error);
+            assert_ne!(palette.bright.secondary, palette.bright.error);
+            assert_ne!(palette.normal.surface, palette.bright.surface);
+        }
+    }
 
-        assert_ne!(palette.base.background, palette.base.foreground);
-        assert_ne!(palette.normal.primary, Color::BLACK);
-        assert_ne!(palette.normal.surface, Color::BLACK);
-        assert_ne!(palette.bright.primary, Color::BLACK);
-        // if `LIGHT` then this can be `BLACK`
-        // https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/pull/730#issuecomment-2525405134
-        //assert_ne!(palette.bright.surface, Color::BLACK);
-        assert_ne!(palette.normal.error, Color::BLACK);
-        assert_ne!(palette.bright.error, Color::BLACK);
+    /// WCAG relative luminance
+    fn luminance(c: Color) -> f32 {
+        let lin = |v: f32| {
+            if v <= 0.040_45 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+    }
+
+    fn contrast(a: Color, b: Color) -> f32 {
+        let (la, lb) = (luminance(a), luminance(b));
+        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+    }
+
+    /// Text must stay readable (WCAG AA) on cards in every theme.
+    #[test]
+    fn text_contrast() {
+        for theme in Theme::ALL {
+            let p = theme.palette();
+            for bg in [p.base.background, p.base.foreground, p.base.elevated] {
+                assert!(contrast(p.bright.surface, bg) >= 7.0, "{theme}: body text");
+                assert!(contrast(p.normal.surface, bg) >= 4.5, "{theme}: muted text");
+            }
+            assert!(
+                contrast(Color::WHITE, p.normal.primary) >= 4.5,
+                "{theme}: text on primary button"
+            );
+            assert!(
+                contrast(p.bright.primary, p.base.foreground) >= 3.0,
+                "{theme}: accent on cards"
+            );
+            assert!(
+                contrast(p.bright.error, p.base.foreground) >= 3.0,
+                "{theme}: danger"
+            );
+            assert!(
+                contrast(p.bright.secondary, p.base.foreground) >= 3.0,
+                "{theme}: success"
+            );
+        }
     }
 }
