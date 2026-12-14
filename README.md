@@ -4,6 +4,7 @@
 
 **Remove bloatware from any Android phone. No root needed. Now over Wi-Fi too.**
 
+[![Latest release](https://img.shields.io/github/v/release/iamhaseebmalik/universal-android-debloater-next-generation?style=flat-square&color=6C5CE7&label=download)](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-6C5CE7?style=flat-square)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-Intel%20%7C%20Apple%20Silicon-000000?style=flat-square&logo=apple&logoColor=white)
@@ -11,6 +12,15 @@
 ![Built with Rust](https://img.shields.io/badge/built%20with-Rust-B7410E?style=flat-square&logo=rust&logoColor=white)
 
 <img width="80%" alt="UAD-ng home screen" src="./resources/screenshots/home.png">
+
+<br><br>
+
+[<img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white">](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest/download/uad-ng-windows.exe)
+[<img alt="Download for macOS (Apple Silicon)" src="https://img.shields.io/badge/Download-macOS%20Apple%20Silicon-000000?style=for-the-badge&logo=apple&logoColor=white">](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest/download/uad-ng-macos.tar.gz)
+[<img alt="Download for macOS (Intel)" src="https://img.shields.io/badge/Download-macOS%20Intel-555555?style=for-the-badge&logo=apple&logoColor=white">](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest/download/uad-ng-macos-intel.tar.gz)
+[<img alt="Download for Linux" src="https://img.shields.io/badge/Download-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black">](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest/download/uad-ng-linux.tar.gz)
+
+<sub>Every download comes with a SHA-256 checksum on the <a href="https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest">Releases page</a>.</sub>
 
 </div>
 
@@ -32,7 +42,8 @@ This fork is built on [UAD-ng](https://github.com/Universal-Debloater-Alliance/u
 - [Features](#-features)
 - [Screenshots](#-screenshots)
 - [Quick start](#-quick-start)
-- [Install & run](#-install--run): [Windows](#-windows) · [macOS](#-macos) · [Linux](#-linux)
+- [Download & run](#-download--run) (easiest)
+- [Build from source](#-build-from-source): [Windows](#-windows) · [macOS](#-macos) · [Linux](#-linux)
 - [Connect your phone](#-connect-your-phone): [USB](#usb) · [Wi-Fi](#wi-fi-wireless-debugging)
 - [How to debloat safely](#-how-to-debloat-safely)
 - [Troubleshooting](#-troubleshooting)
@@ -69,7 +80,7 @@ This fork is built on [UAD-ng](https://github.com/Universal-Debloater-Alliance/u
 
 1. **On the phone:** open *Settings → About phone* and tap **Build number** 7 times to unlock *Developer options*.
    Then turn on **USB debugging** in *Settings → System → Developer options* (also **Wireless debugging** if you want Wi-Fi).
-2. **On the computer:** install **ADB** and **Rust**, then build the app (steps for your OS are below). It takes about 5 minutes the first time.
+2. **On the computer:** install **ADB**, then [download the app](#-download--run) for your system (or [build it yourself](#-build-from-source)).
 3. **Connect** the phone by USB, or over Wi-Fi from the **Wireless** tab. Tap **Allow** on the phone when it asks.
 4. Pick packages from the **Recommended** list, click **Review selection**, then **Apply**.
 
@@ -78,12 +89,60 @@ This fork is built on [UAD-ng](https://github.com/Universal-Debloater-Alliance/u
 
 ---
 
-## 📦 Install & run
+## ⬇️ Download & run
 
-All three systems use the same steps: install the prerequisites, clone the repo, build, and run.
+Ready-made apps are on the **[Releases page](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest)**. You only need **ADB** on your computer, nothing else.
 
-> [!NOTE]
-> The build command turns off the built-in updater (`no-self-update`). The updater downloads releases from the original project, which don't include this fork's features. To update this fork, see [Updating](#-updating).
+| System | Download | Install ADB |
+|---|---|---|
+| **Windows 10/11** | [`uad-ng-windows.exe`](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest/download/uad-ng-windows.exe) | `winget install Google.PlatformTools` |
+| **macOS, Apple Silicon (M1–M4)** | [`uad-ng-macos.tar.gz`](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest/download/uad-ng-macos.tar.gz) | `brew install --cask android-platform-tools` |
+| **macOS, Intel** | [`uad-ng-macos-intel.tar.gz`](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest/download/uad-ng-macos-intel.tar.gz) | `brew install --cask android-platform-tools` |
+| **Linux x86_64** | [`uad-ng-linux.tar.gz`](https://github.com/iamhaseebmalik/universal-android-debloater-next-generation/releases/latest/download/uad-ng-linux.tar.gz) | `sudo apt install adb` · `sudo dnf install android-tools` · `sudo pacman -S android-tools` |
+
+<details open>
+<summary><b>🪟 Windows</b></summary>
+
+1. Install ADB: open **PowerShell** and run `winget install Google.PlatformTools`.
+2. Download **`uad-ng-windows.exe`** and double-click it.
+3. If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**. The app isn't code-signed, which is normal for open-source tools.
+
+</details>
+
+<details open>
+<summary><b>🍎 macOS</b></summary>
+
+Download the file for your Mac (**Apple menu → About This Mac** tells you if it's Apple Silicon or Intel), then in **Terminal**:
+
+```bash
+cd ~/Downloads
+tar -xzf uad-ng-macos.tar.gz     # Intel Macs: uad-ng-macos-intel.tar.gz
+xattr -c uad-ng-macos            # Intel Macs: uad-ng-macos-intel (lets this unsigned app open)
+./uad-ng-macos                   # Intel Macs: ./uad-ng-macos-intel
+```
+
+</details>
+
+<details open>
+<summary><b>🐧 Linux</b></summary>
+
+```bash
+cd ~/Downloads
+tar -xzf uad-ng-linux.tar.gz
+./uad-ng-linux
+```
+
+Optionally install it system-wide with `sudo install -m 755 uad-ng-linux /usr/local/bin/uad-ng`. Built on Ubuntu 22.04: works on any distro from 2022 or newer.
+
+</details>
+
+The app **updates itself**: when a new version is out, a green **Update** button appears in the top bar.
+
+---
+
+## 🛠 Build from source
+
+Prefer to compile it yourself, or using a system without a download above (e.g. Linux on ARM)? All three systems use the same steps: install the prerequisites, clone the repo, build, and run.
 
 ### 🪟 Windows
 
@@ -113,7 +172,7 @@ adb version
 ```powershell
 git clone https://github.com/iamhaseebmalik/universal-android-debloater-next-generation.git
 cd universal-android-debloater-next-generation
-cargo build --release --locked -p uad-gui --no-default-features --features wgpu,img,no-self-update
+cargo build --release --locked -p uad-gui
 ```
 
 **4. Run it:**
@@ -160,7 +219,7 @@ rustc --version && adb version
 ```bash
 git clone https://github.com/iamhaseebmalik/universal-android-debloater-next-generation.git
 cd universal-android-debloater-next-generation
-cargo build --release --locked -p uad-gui --no-default-features --features wgpu,img,no-self-update
+cargo build --release --locked -p uad-gui
 ```
 
 **4. Run it:**
@@ -211,7 +270,7 @@ source "$HOME/.cargo/env"
 ```bash
 git clone https://github.com/iamhaseebmalik/universal-android-debloater-next-generation.git
 cd universal-android-debloater-next-generation
-cargo build --release --locked -p uad-gui --no-default-features --features wgpu,img,no-self-update
+cargo build --release --locked -p uad-gui
 ```
 
 **4. Run it:**
@@ -290,12 +349,8 @@ Logs are in the folder that **About → Locate the logfiles** opens.
 
 ## 🔄 Updating
 
-From the folder you cloned:
-
-```bash
-git pull
-cargo build --release --locked -p uad-gui --no-default-features --features wgpu,img,no-self-update
-```
+- **Downloaded app:** click the green **Update** button in the top bar when it appears. The app replaces itself with the new version and restarts.
+- **Built from source:** run `git pull`, then rebuild with the same `cargo build` command.
 
 The debloat **package lists** update separately and automatically. You can also click **About → Update** to fetch them right away.
 

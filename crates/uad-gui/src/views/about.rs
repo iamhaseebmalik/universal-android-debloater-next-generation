@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use uad_core::CACHE_DIR;
 use uad_core::adb;
 use uad_core::uad_lists::LIST_FNAME;
+use uad_core::update::RELEASES_REPO;
 use uad_core::utils::{FULL_NAME, NAME, last_modified_date, open_url};
 
 #[cfg(feature = "self-update")]
@@ -149,15 +150,13 @@ impl About {
             .padding(10)
             .style(style::Container::Frame);
 
-        let website_btn =
-            button_secondary("GitHub page").on_press(Message::UrlPressed(PathBuf::from(
-                "https://github.com/Universal-Debloater-Alliance/universal-android-debloater",
-            )));
+        let website_btn = button_secondary("GitHub page").on_press(Message::UrlPressed(
+            PathBuf::from(format!("https://github.com/{RELEASES_REPO}")),
+        ));
 
-        let issue_btn = button_secondary("Have an issue?")
-            .on_press(Message::UrlPressed(PathBuf::from(
-            "https://github.com/Universal-Debloater-Alliance/universal-android-debloater/issues",
-        )));
+        let issue_btn = button_secondary("Have an issue?").on_press(Message::UrlPressed(
+            PathBuf::from(format!("https://github.com/{RELEASES_REPO}/issues")),
+        ));
 
         let log_btn = button_secondary("Locate the logfiles")
             .on_press(Message::UrlPressed(CACHE_DIR.to_path_buf()));

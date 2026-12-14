@@ -12,6 +12,9 @@ use {
     std::path::PathBuf,
 };
 
+/// GitHub repository (`owner/name`) whose releases this build updates from.
+pub const RELEASES_REPO: &str = "iamhaseebmalik/universal-android-debloater-next-generation";
+
 #[derive(Debug, Deserialize, Clone)]
 pub struct Release {
     pub tag_name: String,
@@ -201,10 +204,14 @@ pub fn get_latest_release() -> Result<Option<Release>, ()> {
 pub fn get_latest_release() -> Result<Option<Release>, ()> {
     debug!("Checking for {NAME} update");
 
-    if let Ok(mut res) = ureq::get("https://api.github.com/repos/Universal-Debloater-Alliance/universal-android-debloater-next-generation/releases/latest")
-        .call() {
+    if let Ok(mut res) = ureq::get(format!(
+        "https://api.github.com/repos/{RELEASES_REPO}/releases/latest"
+    ))
+    .call()
+    {
         let release: Release = serde_json::from_value(
-            res.body_mut().read_json::<serde_json::Value>()
+            res.body_mut()
+                .read_json::<serde_json::Value>()
                 .map_err(|_| ())?
                 .clone(),
         )
